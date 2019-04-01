@@ -147,7 +147,7 @@ public:
 
   //! @brief local frame generation properties
   real minimum_distance_traveled_for_local_map = 0.5;
-  real minimum_degrees_rotated_for_local_map   = 0.5;
+  real minimum_radians_rotated_for_local_map   = 0.5;
   Count minimum_number_of_frames_for_local_map = 4;
 
   //! @brief landmark generation parameters
@@ -242,14 +242,14 @@ public:
 };
 
 //! @class base tracker parameters
-class PoseTracker3DParameters: public Parameters {
+class PoseTrackerSE3Parameters: public Parameters {
 public:
 
   //! @brief default construction (only by subclasses)
-  PoseTracker3DParameters();
+  PoseTrackerSE3Parameters();
 
   //! @brief destructor: clean inner parameters
-  ~PoseTracker3DParameters() {delete aligner;}
+  ~PoseTrackerSE3Parameters() {delete aligner;}
 
 public:
 
@@ -460,7 +460,7 @@ public:
   WorldMapParameters* world_map_parameters                                    = nullptr;
   StereoFramePointGeneratorParameters* stereo_framepoint_generator_parameters = nullptr;
   DepthFramePointGeneratorParameters* depth_framepoint_generator_parameters   = nullptr;
-  PoseTracker3DParameters* tracker_parameters                                 = nullptr;
+  PoseTrackerSE3Parameters* tracker_parameters                                 = nullptr;
   RelocalizerParameters* relocalizer_parameters                               = nullptr;
   GraphOptimizerParameters* graph_optimizer_parameters                        = nullptr;
 

@@ -19,7 +19,7 @@ Landmark::Landmark(FramePoint* point_, const LandmarkParameters* parameters_): _
   _world_coordinates.setZero();
   FramePoint* framepoint = point_;
   while (framepoint) {
-    assert(framepoint->landmark() == nullptr);
+    assert(!framepoint->landmark());
     framepoint->setLandmark(this);
     _measurements.push_back(Measurement(framepoint));
     _descriptors.push_back(framepoint->descriptorLeft());

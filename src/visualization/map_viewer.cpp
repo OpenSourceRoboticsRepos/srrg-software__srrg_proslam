@@ -191,10 +191,10 @@ void MapViewer::draw(){
     glPointSize(_parameters->point_size);
     glLineWidth(_parameters->object_scale);
 
-    //ds draw the local map generating head
-    for (const Frame* frame_for_local_map: _world_map->frameQueueForLocalMap()) {
-      _drawFrame(frame_for_local_map, Vector3(0, 0, 1));
-    }
+//    //ds draw the local map generating head
+//    for (const Frame* frame_for_local_map: _world_map->frameQueueForLocalMap()) {
+//      _drawFrame(frame_for_local_map, Vector3(0, 0, 1));
+//    }
 
     //ds for all frames in the map - obtain the current root
     for (const FramePointerMapElement& frame_element: _world_map->frames()) {

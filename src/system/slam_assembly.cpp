@@ -1,6 +1,6 @@
 #include "slam_assembly.h"
 
-#include "position_tracking/pose_tracker_3d.h"
+#include "../position_tracking/pose_tracker_se3.h"
 #include "framepoint_generation/stereo_framepoint_generator.h"
 #include "framepoint_generation/depth_framepoint_generator.h"
 #include "aligners/stereouv_aligner.h"
@@ -11,7 +11,7 @@ SLAMAssembly::SLAMAssembly(ParameterCollection* parameters_): _parameters(parame
                                                               _world_map(new WorldMap(_parameters->world_map_parameters)),
                                                               _graph_optimizer(new GraphOptimizer(_parameters->graph_optimizer_parameters)),
                                                               _relocalizer(new Relocalizer(_parameters->relocalizer_parameters)),
-                                                              _tracker(new PoseTracker3D(_parameters->tracker_parameters)),
+                                                              _tracker(new PoseTrackerSE3(_parameters->tracker_parameters)),
                                                               _camera_left(0),
                                                               _camera_right(0),
                                                               _ui_server(0),
@@ -517,26 +517,28 @@ void SLAMAssembly::process(const cv::Mat& intensity_image_left_,
     //ds if relocalization is not disabled
     if (!_parameters->command_line_parameters->option_disable_relocalization) {
 
-      //ds local map generation - regardless of tracker state
+      //ds generate a new local map for the frame or retrieve the current active local map otherwise
       if (_map_viewer) {_map_viewer->lock();}
-      LocalMap* created_local_map = _world_map->createLocalMap(_parameters->command_line_parameters->option_drop_framepoints);
+      LocalMap* local_map = _world_map->createLocalMap(_parameters->command_line_parameters->option_drop_framepoints);
       if (_map_viewer) {_map_viewer->unlock();}
 
+      std::cerr << "frame id: " << _world_map->currentFrame()->identifier() << " local map: " << local_map << std::endl;
+
       //ds if we successfully created a local map
-      if (created_local_map) {
+      if (local_map->isComplete()) {
 
         //ds localize in database (not yet optimizing the graph)
-        _relocalizer->detectClosures(created_local_map);
+        _relocalizer->detectClosures(local_map);
         _relocalizer->registerClosures();
 
         //ds check the closures
         if (_map_viewer) {_map_viewer->lock();}
         for(Closure* closure: _relocalizer->closures()) {
           if (closure->is_valid) {
-            assert(created_local_map == closure->local_map_query);
+            assert(local_map == closure->local_map_query);
 
             //ds add loop closure constraint (merging corresponding landmarks)
-            _world_map->addLoopClosure(created_local_map,
+            _world_map->addLoopClosure(local_map,
                                        closure->local_map_reference,
                                        closure->query_to_reference,
                                        closure->correspondences,
@@ -568,7 +570,7 @@ void SLAMAssembly::process(const cv::Mat& intensity_image_left_,
         } else {
 
           //ds just add the frame to the pose graph
-          _graph_optimizer->addPose(created_local_map);
+          _graph_optimizer->addPose(local_map);
         }
 
         //ds if we closed a local map
@@ -578,7 +580,7 @@ void SLAMAssembly::process(const cv::Mat& intensity_image_left_,
           _graph_optimizer->optimizePoseGraph(_world_map);
 
           //ds merge landmarks for the current local map and its closures
-          _world_map->mergeLandmarks(created_local_map->closures());
+          _world_map->mergeLandmarks(local_map->closures());
         }
 
         //ds update viewer

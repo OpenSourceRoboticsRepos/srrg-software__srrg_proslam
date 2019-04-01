@@ -87,7 +87,7 @@ void LocalMapParameters::print() const {
 
 void WorldMapParameters::print() const {
   std::cerr << "WorldMapParameters::print|minimum_distance_traveled_for_local_map: " << minimum_distance_traveled_for_local_map << std::endl;
-  std::cerr << "WorldMapParameters::print|minimum_degrees_rotated_for_local_map: " << minimum_degrees_rotated_for_local_map << std::endl;
+  std::cerr << "WorldMapParameters::print|minimum_degrees_rotated_for_local_map: " << minimum_radians_rotated_for_local_map << std::endl;
   std::cerr << "WorldMapParameters::print|minimum_number_of_frames_for_local_map: " << minimum_number_of_frames_for_local_map << std::endl;
   landmark->print();
   local_map->print();
@@ -112,9 +112,9 @@ void DepthFramePointGeneratorParameters::print() const {
   BaseFramePointGeneratorParameters::print();
 }
 
-PoseTracker3DParameters::PoseTracker3DParameters(): aligner(new AlignerParameters()) {}
+PoseTrackerSE3Parameters::PoseTrackerSE3Parameters(): aligner(new AlignerParameters()) {}
 
-void PoseTracker3DParameters::print() const {
+void PoseTrackerSE3Parameters::print() const {
   std::cerr << "BaseTrackerParameters::print|minimum_number_of_landmarks_to_track: " << minimum_number_of_landmarks_to_track << std::endl;
   std::cerr << "BaseTrackerParameters::print|maximum_number_of_landmark_recoveries: " << maximum_number_of_landmark_recoveries << std::endl;
   aligner->print();
@@ -153,7 +153,7 @@ ParameterCollection::ParameterCollection(): _parameters(this),
   world_map_parameters       = new WorldMapParameters();
   relocalizer_parameters     = new RelocalizerParameters();
   graph_optimizer_parameters = new GraphOptimizerParameters();
-  tracker_parameters         = new PoseTracker3DParameters();
+  tracker_parameters         = new PoseTrackerSE3Parameters();
 
   image_viewer_parameters   = new ImageViewerParameters();
   map_viewer_parameters     = new MapViewerParameters();
@@ -308,7 +308,7 @@ void ParameterCollection::parseFromFile(const std::string& filename_) {
 
     //Types
     PARSE_PARAMETER(configuration, world_map, world_map_parameters, minimum_distance_traveled_for_local_map, real)
-    PARSE_PARAMETER(configuration, world_map, world_map_parameters, minimum_degrees_rotated_for_local_map, real)
+    PARSE_PARAMETER(configuration, world_map, world_map_parameters, minimum_radians_rotated_for_local_map, real)
     PARSE_PARAMETER(configuration, world_map, world_map_parameters, minimum_number_of_frames_for_local_map, Count)
     PARSE_PARAMETER(configuration, landmark, world_map_parameters->landmark, maximum_error_squared_meters, real)
     PARSE_PARAMETER(configuration, local_map, world_map_parameters->local_map, minimum_number_of_landmarks, Count)

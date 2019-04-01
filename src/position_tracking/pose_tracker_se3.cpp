@@ -1,14 +1,14 @@
-#include "pose_tracker_3d.h"
 #include "aligners/stereouv_aligner.h"
+#include "pose_tracker_se3.h"
 
 namespace proslam {
 using namespace srrg_core;
 
-PoseTracker3D::PoseTracker3D(PoseTracker3DParameters* parameters_): _parameters(parameters_) {
+PoseTrackerSE3::PoseTrackerSE3(PoseTrackerSE3Parameters* parameters_): _parameters(parameters_) {
   LOG_INFO(std::cerr << "PoseTracker3D::PoseTracker3D|constructed" << std::endl)
 }
 
-void PoseTracker3D::configure() {
+void PoseTrackerSE3::configure() {
   LOG_INFO(std::cerr << "PoseTracker3D::configure|configuring" << std::endl)
   assert(_pose_optimizer);
   _previous_to_current_camera.setIdentity();
@@ -21,7 +21,7 @@ void PoseTracker3D::configure() {
 }
 
 //ds dynamic cleanup
-PoseTracker3D::~PoseTracker3D() {
+PoseTrackerSE3::~PoseTrackerSE3() {
   LOG_INFO(std::cerr << "PoseTracker3D::~PoseTracker3D|destroying" << std::endl)
   _lost_points.clear();
   delete _framepoint_generator;
@@ -29,7 +29,7 @@ PoseTracker3D::~PoseTracker3D() {
   LOG_INFO(std::cerr << "PoseTracker3D::~PoseTracker3D|destroyed" << std::endl)
 }
 
-void PoseTracker3D::compute() {
+void PoseTrackerSE3::compute() {
   assert(_camera_left);
   assert(_context);
 
@@ -130,7 +130,7 @@ void PoseTracker3D::compute() {
 
       //ds compute resulting motion
       const TransformMatrix3D& previous_to_current_camera = _pose_optimizer->previousToCurrent();
-      const real delta_angular                            = WorldMap::toOrientationRodrigues(previous_to_current_camera.linear()).norm();
+      const real delta_angular                            = WorldMap::getEulerAnglesNormalizedRadians(previous_to_current_camera.linear());
       const real delta_translational                      = previous_to_current_camera.translation().norm();
 
         //ds if the posit result is significant enough
@@ -197,6 +197,7 @@ void PoseTracker3D::compute() {
   _framepoint_generator->compute(current_frame);
   CHRONOMETER_STOP(track_creation)
   current_frame->setStatus(_status);
+  std::cerr << " landmarks: " << current_frame->landmarksTracked().size() << std::endl;
 
   //ds update bookkeeping
   _number_of_tracked_landmarks_previous = _context->currentlyTrackedLandmarks().size();
@@ -209,7 +210,7 @@ void PoseTracker3D::compute() {
 }
 
 //ds retrieves framepoint correspondences between previous and current frame
-void PoseTracker3D::_track(Frame* previous_frame_,
+void PoseTrackerSE3::_track(Frame* previous_frame_,
                            Frame* current_frame_,
                            const bool& track_by_appearance_) {
 
@@ -284,7 +285,7 @@ void PoseTracker3D::_track(Frame* previous_frame_,
   current_frame_->setProjectionTrackingDistancePixels(_projection_tracking_distance_pixels);
 }
 
-void PoseTracker3D::_registerRecursive(Frame* previous_frame_,
+void PoseTrackerSE3::_registerRecursive(Frame* previous_frame_,
                                        Frame* current_frame_,
                                        const Count& recursion_) {
   assert(_number_of_tracked_landmarks_previous != 0);
@@ -358,7 +359,7 @@ void PoseTracker3D::_registerRecursive(Frame* previous_frame_,
 
     //ds setup
     const TransformMatrix3D& previous_to_current_camera = _pose_optimizer->previousToCurrent();
-    const real delta_angular       = WorldMap::toOrientationRodrigues(previous_to_current_camera.linear()).norm();
+    const real delta_angular       = WorldMap::getEulerAnglesNormalizedRadians(previous_to_current_camera.linear());
     const real delta_translational = previous_to_current_camera.translation().norm();
 
     //ds if the posit result is significant enough
@@ -406,7 +407,7 @@ void PoseTracker3D::_registerRecursive(Frame* previous_frame_,
 }
 
 //! @breaks the track at the current frame
-void PoseTracker3D::breakTrack(Frame* frame_) {
+void PoseTrackerSE3::breakTrack(Frame* frame_) {
 
   //ds reset state
   LOG_WARNING(std::printf("PoseTracker3D::breakTrack|LOST TRACK at frame [%06u] with tracks: %u\n", frame_->identifier(), _number_of_tracked_points))
@@ -421,7 +422,7 @@ void PoseTracker3D::breakTrack(Frame* frame_) {
   _context->breakTrack(frame_);
 }
 
-void PoseTracker3D::_prunePoints(Frame* frame_) {
+void PoseTrackerSE3::_prunePoints(Frame* frame_) {
   _number_of_tracked_points = 0;
 
   //ds if we had a sufficient pose optimization - TODO parametrize in tracker
@@ -459,7 +460,7 @@ void PoseTracker3D::_prunePoints(Frame* frame_) {
 }
 
 //ds updates existing or creates new landmarks for framepoints of the provided frame
-void PoseTracker3D::_updatePoints(WorldMap* context_, Frame* frame_) {
+void PoseTrackerSE3::_updatePoints(WorldMap* context_, Frame* frame_) {
   CHRONOMETER_START(landmark_optimization)
 
   //ds buffer current pose
@@ -533,7 +534,7 @@ void PoseTracker3D::_updatePoints(WorldMap* context_, Frame* frame_) {
   CHRONOMETER_STOP(landmark_optimization)
 }
 
-void PoseTracker3D::_fallbackEstimate(Frame* current_frame_,
+void PoseTrackerSE3::_fallbackEstimate(Frame* current_frame_,
                                       Frame* previous_frame_) {
 
   //ds if we have some information about the camera pose (e.g. odometry)

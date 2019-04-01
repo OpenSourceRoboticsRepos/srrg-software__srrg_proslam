@@ -126,7 +126,6 @@ public:
 
   //ds visualization only
   const FramePointerMap& frames() const {return _frames;}
-  const FramePointerVector& frameQueueForLocalMap() const {return _frame_queue_for_local_map;}
   void setRobotToWorldGroundTruth(const TransformMatrix3D& robot_to_world_ground_truth_) {if (_current_frame) {_current_frame->setRobotToWorldGroundTruth(robot_to_world_ground_truth_);}}
 
   const WorldMapParameters* parameters() const {return _parameters;}
@@ -135,10 +134,12 @@ public:
 public:
 
   //ds obtain angular values from rotation matrix - used for the local map generation criteria in rotation
-  static const Vector3 toOrientationRodrigues(const Matrix3& rotation_matrix_) {
-    cv::Vec<real, 3> rotation_angles;
-    cv::Rodrigues(srrg_core::toCv(rotation_matrix_), rotation_angles);
-    return srrg_core::fromCv(rotation_angles);
+  static const real getEulerAnglesNormalizedRadians(const Matrix3& rotation_matrix_) {
+    Vector3 deltaEulerAngles = rotation_matrix_.eulerAngles(0, 1, 2);
+    deltaEulerAngles.x() = std::min(std::abs(deltaEulerAngles.x()), M_PI-std::abs(deltaEulerAngles.x()));
+    deltaEulerAngles.y() = std::min(std::abs(deltaEulerAngles.y()), M_PI-std::abs(deltaEulerAngles.y()));
+    deltaEulerAngles.z() = std::min(std::abs(deltaEulerAngles.z()), M_PI-std::abs(deltaEulerAngles.z()));
+    return deltaEulerAngles.norm();
   }
 
 protected:
@@ -163,10 +164,9 @@ protected:
 
   //ds current frame window buffer for local map generation
   real _distance_traveled_window = 0;
-  real _degrees_rotated_window   = 0;
+  real _radians_rotated_window   = 0;
 
   //ds local map control structures
-  FramePointerVector _frame_queue_for_local_map;
   LocalMap* _current_local_map  = nullptr;
   LocalMapPointerVector _local_maps;
 

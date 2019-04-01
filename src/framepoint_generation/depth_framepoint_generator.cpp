@@ -195,6 +195,8 @@ void DepthFramePointGenerator::track(Frame* frame_,
   Count number_of_points_upgraded_from_estimated_depth = 0;
 
   //ds for each previous point
+  frame_->landmarksTracked().clear();
+  frame_->landmarksTracked().reserve(framepoints_previous.size());
   for (FramePoint* point_previous: framepoints_previous) {
 
     //ds transform the point into the current camera frame
@@ -274,7 +276,7 @@ void DepthFramePointGenerator::track(Frame* frame_,
       ++number_of_points;
 
       if (point_previous->landmark()) {
-        ++_number_of_tracked_landmarks;
+        frame_->landmarksTracked().emplace_back(point_previous->landmark());
       }
     }
 
@@ -286,10 +288,11 @@ void DepthFramePointGenerator::track(Frame* frame_,
   }
   framepoints.resize(number_of_points);
   lost_points_.resize(number_of_points_lost);
+  _number_of_tracked_landmarks = frame_->landmarksTracked().size();
 
   //ds remove matched indices from candidate pools
   _feature_matcher_left.prune(matched_indices_left);
-  LOG_DEBUG(std::cerr << "DepthFramePointGenerator::track|tracked points with depth: " << number_of_points
+  LOG_INFO(std::cerr << "DepthFramePointGenerator::track|tracked points with depth: " << number_of_points
                       << "/" << framepoints_previous.size() << " (landmarks: " << _number_of_tracked_landmarks << ")" << std::endl)
   LOG_DEBUG(std::cerr << "DepthFramePointGenerator::track|tracked points with infinity depth: " << frame_->temporaryPoints().size() << std::endl)
   LOG_DEBUG(std::cerr << "DepthFramePointGenerator::track|tracked points with depth and previous infinity depth: " << number_of_points_upgraded_from_estimated_depth << std::endl)
@@ -311,6 +314,7 @@ void DepthFramePointGenerator::recoverPoints(Frame* current_frame_, const FrameP
   const Count number_of_tracked_points = current_frame_->points().size();
   Index index_lost_point_recovered     = number_of_tracked_points;
   current_frame_->points().resize(number_of_tracked_points+lost_points_.size());
+  current_frame_->landmarksTracked().reserve(current_frame_->points().size());
   for (FramePoint* point_previous: lost_points_) {
 
     //ds skip non landmarks for now (TODO parametrize)
@@ -401,6 +405,7 @@ void DepthFramePointGenerator::recoverPoints(Frame* current_frame_, const FrameP
     //ds set the point to the control structure
     current_frame_->points()[index_lost_point_recovered] = framepoint;
     ++index_lost_point_recovered;
+    current_frame_->landmarksTracked().emplace_back(framepoint->landmark());
   }
   current_frame_->points().resize(index_lost_point_recovered);
   LOG_DEBUG(std::cerr << "DepthFramePointGenerator::recoverPoints|recovered points: "

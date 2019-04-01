@@ -6,10 +6,10 @@
 namespace proslam {
 
 //ds this class processes two subsequent Frames and establishes Framepoint correspondences (tracks) based on the corresponding images
-class PoseTracker3D {
+class PoseTrackerSE3 {
 
 //ds object handling
-PROSLAM_MAKE_PROCESSING_CLASS(PoseTracker3D)
+PROSLAM_MAKE_PROCESSING_CLASS(PoseTrackerSE3)
 
 //ds functionality
 public:
@@ -124,6 +124,6 @@ private:
   Count _total_number_of_landmarks      = 0;
 };
 
-typedef std::shared_ptr<PoseTracker3D> PoseTracker3DPtr;
+typedef std::shared_ptr<PoseTrackerSE3> PoseTracker3DPtr;
 
 }

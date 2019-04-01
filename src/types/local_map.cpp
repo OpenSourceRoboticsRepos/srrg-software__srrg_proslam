@@ -4,6 +4,17 @@ namespace proslam {
 
 Count LocalMap::_instances = 0;
 
+LocalMap::LocalMap(Frame* frame_, const LocalMapParameters* parameters_):_identifier(_instances),
+                                                                         _root(this),
+                                                                         _previous(nullptr),
+                                                                         _keyframe(frame_),
+                                                                         _parameters(parameters_) {
+  clear();
+  frame_->setLocalMap(this);
+  _frames.push_back(frame_);
+  _keyframe->setIsKeyframe(true);
+}
+
 LocalMap::LocalMap(FramePointerVector& frames_,
                    const LocalMapParameters* parameters_,
                    LocalMap* local_map_root_,
@@ -104,6 +115,8 @@ void LocalMap::clear() {
   _closures.clear();
   _frames.clear();
   _appearances.clear();
+  _landmarks_tracked.clear();
+  _landmarks_untracked.clear();
 }
 
 void LocalMap::replace(Landmark* landmark_old_, Landmark* landmark_new_) {

@@ -17,7 +17,7 @@ command_line:
   option_show_top_viewer:           false
   option_drop_framepoints:          false
   option_equalize_histogram:        false
-  option_recover_landmarks:         true
+  option_recover_landmarks:         false
   option_disable_bundle_adjustment: true
   option_save_pose_graph:           false
   
@@ -40,9 +40,8 @@ local_map:
 world_map:
 
   #ds key frame generation properties
-  minimum_distance_traveled_for_local_map: 0.1
-  minimum_degrees_rotated_for_local_map:   0.1
-  minimum_number_of_frames_for_local_map:  5
+  minimum_distance_traveled_for_local_map: 0.5
+  minimum_radians_rotated_for_local_map:   0.5
 
 base_framepoint_generation:
 
