@@ -149,15 +149,15 @@ int32_t main(int32_t argc_, char** argv_) {
                                           poses_left_camera_in_world[number_of_processed_images-1];
       }
 
-      FramePointPointerVector lost_points(0);
+      LandmarkPointerVector lost_landmarks(0);
       framepoint_generator->track(frame,
                                   frame_previous,
                                   camera_left_previous_in_current,
-                                  lost_points);
+                                  lost_landmarks);
 
       //ds remove matched indices from candidate pools
       std::cerr << "found tracks with matches total: " << frame->points().size() << std::endl;
-      std::cerr << "lost points: " << lost_points.size() << std::endl;
+      std::cerr << "lost landmarks: " << lost_landmarks.size() << std::endl;
     }
 
     //ds find stereo matches and triangulate -> create Framepoints

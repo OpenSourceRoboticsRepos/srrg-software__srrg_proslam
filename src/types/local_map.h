@@ -14,15 +14,15 @@ protected:
   //! @brief constructs a local map stump from a single frame (without a previous frame/local map and potentially zero landmarks)
   LocalMap(Frame* frame_, const LocalMapParameters* parameters_);
 
-  //! @brief constructs a local map that lives in the reference frame of the consumed frames
-  //! @param[in] frames_ the collection of frames to be contained in the local map (same track)
+  //! @brief constructs a local map that is linked to a previous local map and takes over it's tracked landmarks
+  //! @param[in] frame_ the current frame that is to be the first frame in the new local map
   //! @param[in] local_map_root_ the first local map in the same track
   //! @param[in] local_map_previous_ the preceding local map in the same track (if provided tracked landmarks will be added to the new local map)
   //! @param[in] minimum_number_of_landmarks_ target minimum number of landmarks to contain in local map
-  LocalMap(FramePointerVector& frames_,
+  LocalMap(Frame* frame_,
            const LocalMapParameters* parameters_,
-           LocalMap* local_map_root_ = nullptr,
-           LocalMap* local_map_previous_ = nullptr);
+           LocalMap* local_map_root_,
+           LocalMap* local_map_previous_);
 
   //ds cleanup of dynamic structures
   ~LocalMap();

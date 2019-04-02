@@ -21,6 +21,9 @@ Frame::Frame(const WorldMap* context_,
   } else {
     _root = this;
   }
+  if (previous_) {
+    _local_map = previous_->_local_map;
+  }
   setRobotToWorld(robot_to_world_);
   clear();
 }
@@ -131,14 +134,6 @@ FramePoint* Frame::createFramepoint(const IntensityFeature* feature_left_,
   return frame_point;
 }
 
-LandmarkPointerVector& Frame::landmarksTracked() {
-  if (_local_map) {
-    return _local_map->landmarksTracked();
-  } else {
-    return _landmarks_tracked;
-  }
-}
-
 void Frame::clear() {
   for (const FramePoint* frame_point: _created_points) {
     delete frame_point;
@@ -148,7 +143,6 @@ void Frame::clear() {
   _temporary_points.clear();
   _keypoints_left.clear();
   _keypoints_right.clear();
-  _landmarks_tracked.clear();
 }
 
 void Frame::updateActivePoints() {

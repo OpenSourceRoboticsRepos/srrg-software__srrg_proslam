@@ -522,8 +522,6 @@ void SLAMAssembly::process(const cv::Mat& intensity_image_left_,
       LocalMap* local_map = _world_map->createLocalMap(_parameters->command_line_parameters->option_drop_framepoints);
       if (_map_viewer) {_map_viewer->unlock();}
 
-      std::cerr << "frame id: " << _world_map->currentFrame()->identifier() << " local map: " << local_map << std::endl;
-
       //ds if we successfully created a local map
       if (local_map->isComplete()) {
 

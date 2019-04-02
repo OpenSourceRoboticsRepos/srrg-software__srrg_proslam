@@ -34,9 +34,6 @@ public:
   //ds attempts to create a new local map if the generation criteria are met (returns true if a local map was generated)
   LocalMap* createLocalMap(const bool& drop_framepoints_ = false);
 
-  //ds resets the window for the local map generation
-  void resetWindowForLocalMapCreation(const bool& drop_framepoints_ = false);
-
   //! @brief adds a loop closure constraint between 2 local maps
   //! @param[in] query_ query local map
   //! @param[in] reference_ reference local map (fixed, closed against)

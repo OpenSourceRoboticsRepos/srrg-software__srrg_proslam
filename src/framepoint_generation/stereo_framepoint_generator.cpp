@@ -1,5 +1,5 @@
 #include "stereo_framepoint_generator.h"
-#include "types/landmark.h"
+#include "types/local_map.h"
 
 namespace proslam {
 
@@ -266,7 +266,7 @@ void StereoFramePointGenerator::compute(Frame* frame_) {
 void StereoFramePointGenerator::track(Frame* frame_,
                                       Frame* frame_previous_,
                                       const TransformMatrix3D& camera_left_previous_in_current_,
-                                      FramePointPointerVector& lost_points_,
+                                      LandmarkPointerVector& lost_points_,
                                       const bool track_by_appearance_) {
   if (!frame_ || !frame_previous_) {
     throw std::runtime_error("StereoFramePointGenerator::track|called with invalid frames");
@@ -287,10 +287,11 @@ void StereoFramePointGenerator::track(Frame* frame_,
   std::set<uint32_t> matched_indices_right;
   Count number_of_tracked_points       = 0;
   Count number_of_points_lost  = 0;
-  _number_of_tracked_landmarks = 0;
   real accumulated_descriptor_distance = 0;
 
   //ds for each previous point
+  frame_->localMap()->landmarksTracked().clear();
+  frame_->localMap()->landmarksTracked().reserve(framepoints_previous.size());
   for (FramePoint* point_previous: framepoints_previous) {
 
     //ds transform the point into the current camera frame
@@ -412,14 +413,14 @@ void StereoFramePointGenerator::track(Frame* frame_,
         _feature_matcher_right.feature_lattice[feature_right->row][feature_right->col] = nullptr;
 
         if (point_previous->landmark()) {
-          ++_number_of_tracked_landmarks;
+          frame_->localMap()->landmarksTracked().emplace_back(point_previous->landmark());
         }
       }
     }
 
     //ds if we couldn't track the point
-    if (!point_previous->next()) {
-      lost_points_[number_of_points_lost] = point_previous;
+    if (!point_previous->next() && point_previous->landmark()) {
+      lost_points_[number_of_points_lost] = point_previous->landmark();
       ++number_of_points_lost;
     }
   }
@@ -431,12 +432,13 @@ void StereoFramePointGenerator::track(Frame* frame_,
   _feature_matcher_left.prune(matched_indices_left);
   _feature_matcher_right.prune(matched_indices_right);
   LOG_DEBUG(std::cerr << "StereoFramePointGenerator::track|tracked and triangulated points: " << number_of_tracked_points
-                      << "/" << framepoints_previous.size() << " (landmarks: " << _number_of_tracked_landmarks << ")" << std::endl)
+                      << "/" << framepoints_previous.size() << " (landmarks tracked: " << frame_->localMap()->landmarksTracked().size()
+                      << " untracked: " << frame_->localMap()->landmarksUntracked().size() << ")" << std::endl)
   LOG_DEBUG(std::cerr << "StereoFramePointGenerator::track|lost points: " << number_of_points_lost
                       << "/" << framepoints_previous.size() << std::endl)
 }
 
-void StereoFramePointGenerator::recoverPoints(Frame* current_frame_, const FramePointPointerVector& lost_points_) const {
+void StereoFramePointGenerator::recoverPoints(Frame* current_frame_, const LandmarkPointerVector& lost_points_) const {
 
   //ds precompute transforms
   const TransformMatrix3D world_to_camera_left  = current_frame_->worldToCameraLeft();
@@ -453,27 +455,17 @@ void StereoFramePointGenerator::recoverPoints(Frame* current_frame_, const Frame
   const Count number_of_tracked_points = current_frame_->points().size();
   Index index_lost_point_recovered     = number_of_tracked_points;
   current_frame_->points().resize(number_of_tracked_points+lost_points_.size());
-  for (FramePoint* point_previous: lost_points_) {
-
-    //ds only recover landmarks (TODO parametrize)
-    if (!point_previous->landmark()) {
-      continue;
-    }
+  for (Landmark* point_previous: lost_points_) {
+    assert(point_previous->lastUpdate()->frame() == current_frame_->previous());
 
     //ds get point into current camera - based on last track
     PointCoordinates point_in_camera_homogeneous(Vector3::Zero());
 
     //ds if we have a landmark at hand
-    if (point_previous->landmark()) {
-      point_previous->landmark()->incrementNumberOfRecoveries();
+    point_previous->incrementNumberOfRecoveries();
 
       //ds get point in camera frame based on landmark coordinates
-      point_in_camera_homogeneous = world_to_camera_left*point_previous->landmark()->coordinates();
-    } else {
-
-      //ds get point in camera frame based on point coordinates
-      point_in_camera_homogeneous = world_to_camera_left*point_previous->worldCoordinates();
-    }
+    point_in_camera_homogeneous = world_to_camera_left*point_previous->coordinates();
 
     //ds obtain point projection on camera image plane
     PointCoordinates point_in_image_left  = camera_calibration_matrix*point_in_camera_homogeneous;
@@ -494,7 +486,7 @@ void StereoFramePointGenerator::recoverPoints(Frame* current_frame_, const Frame
     const cv::Point2f projection_right(std::rint(point_in_image_right.x()), std::rint(point_in_image_right.y()));
 
     //ds check if projection range is insufficient for recovery
-    const float regional_border_center = 5*point_previous->keypointLeft().size;
+    const float regional_border_center = 5*point_previous->lastUpdate()->keypointLeft().size;
     if (projection_left.x < regional_border_center+1 || projection_left.x > _camera_left->numberOfImageCols()-regional_border_center-1  ||
         projection_right.x < regional_border_center+1 || projection_right.x > _camera_left->numberOfImageCols()-regional_border_center-1||
         projection_left.y < regional_border_center+1 || projection_left.y > _camera_left->numberOfImageRows()-regional_border_center-1  ||
@@ -511,7 +503,7 @@ void StereoFramePointGenerator::recoverPoints(Frame* current_frame_, const Frame
     const cv::Rect_<float> region_of_interest_left(corner_left.x, corner_left.y, regional_full_height, regional_full_height);
 
     //ds extract descriptors at this position: LEFT
-    keypoint_buffer_left[0]    = point_previous->keypointLeft();
+    keypoint_buffer_left[0]    = point_previous->lastUpdate()->keypointLeft();
     keypoint_buffer_left[0].pt = offset_keypoint_half;
     cv::Mat descriptor_left;
     const cv::Mat roi_left(intensity_image_left(region_of_interest_left));
@@ -526,7 +518,7 @@ void StereoFramePointGenerator::recoverPoints(Frame* current_frame_, const Frame
     keypoint_buffer_left[0].pt += corner_left;
 
     //ds if descriptor distance is to high
-    if (cv::norm(point_previous->descriptorLeft(), descriptor_left, SRRG_PROSLAM_DESCRIPTOR_NORM) > _maximum_descriptor_distance_tracking) {
+    if (cv::norm(point_previous->lastUpdate()->descriptorLeft(), descriptor_left, SRRG_PROSLAM_DESCRIPTOR_NORM) > _maximum_descriptor_distance_tracking) {
       continue;
     }
 
@@ -535,7 +527,7 @@ void StereoFramePointGenerator::recoverPoints(Frame* current_frame_, const Frame
     const cv::Rect_<float> region_of_interest_right(corner_right.x, corner_right.y, regional_full_height, regional_full_height);
 
     //ds extract descriptors at this position: RIGHT
-    keypoint_buffer_right[0]    = point_previous->keypointRight();
+    keypoint_buffer_right[0]    = point_previous->lastUpdate()->keypointRight();
     keypoint_buffer_right[0].pt = offset_keypoint_half;
     cv::Mat descriptor_right;
     const cv::Mat roi_right(intensity_image_right(region_of_interest_right));
@@ -555,7 +547,7 @@ void StereoFramePointGenerator::recoverPoints(Frame* current_frame_, const Frame
     }
 
     //ds if descriptor distance is to high
-    if (cv::norm(point_previous->descriptorRight(), descriptor_right, SRRG_PROSLAM_DESCRIPTOR_NORM) > _maximum_descriptor_distance_tracking) {
+    if (cv::norm(point_previous->lastUpdate()->descriptorRight(), descriptor_right, SRRG_PROSLAM_DESCRIPTOR_NORM) > _maximum_descriptor_distance_tracking) {
       continue;
     }
 
@@ -574,7 +566,7 @@ void StereoFramePointGenerator::recoverPoints(Frame* current_frame_, const Frame
                                                                  feature_right,
                                                                  descriptor_distance_triangulation,
                                                                  getPointInLeftCamera(keypoint_buffer_left[0].pt, keypoint_buffer_right[0].pt),
-                                                                 point_previous);
+                                                                 point_previous->lastUpdate());
 
     delete feature_left;
     delete feature_right;

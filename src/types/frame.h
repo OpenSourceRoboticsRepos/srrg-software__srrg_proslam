@@ -8,8 +8,6 @@ namespace proslam {
 //ds forward declarations
 class LocalMap;
 class WorldMap;
-class Landmark;
-typedef std::vector<Landmark*> LandmarkPointerVector;
 
 //ds this class encapsulates all data gained from the processing of a stereo image pair
 class Frame {
@@ -131,10 +129,6 @@ public:
   void setIsKeyframe(const bool& is_keyframe_) {_is_keyframe = is_keyframe_;}
   inline const bool isKeyframe() const {return _is_keyframe;}
 
-  //! @brief currently tracked landmarks in this frame (belongs to a subset of framepoints)
-  //! if the frame is part of a local map, the tracked landmarks are actually owned by the local map
-  LandmarkPointerVector& landmarksTracked();
-
   //ds free all point instances
   void clear();
 
@@ -215,9 +209,6 @@ protected:
   //ds link to a local map if the frame is part of one
   LocalMap* _local_map;
   bool _is_keyframe  = false;
-
-  //! @brief currently tracked landmarks in this frame (belongs to a subset of framepoints)
-  LandmarkPointerVector _landmarks_tracked;
 
   //ds access
   friend class WorldMap;

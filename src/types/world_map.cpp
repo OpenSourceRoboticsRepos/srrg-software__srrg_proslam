@@ -117,24 +117,19 @@ LocalMap* WorldMap::createLocalMap(const bool& drop_framepoints_) {
     return _current_local_map;
   }
 
-  throw std::runtime_error("not implemented");
+  //ds create the new local map based on a previous one (taking over tracked landmarks)
+  _current_local_map = new LocalMap(_current_frame,
+                                    _parameters->local_map,
+                                    _root_local_map,
+                                    _current_local_map /*previous local map*/);
+  _local_maps.push_back(_current_local_map);
 
-//  //ds create the new keyframe and add it to the keyframe database
-//  _current_local_map = new LocalMap(_frame_queue_for_local_map,
-//                                    _parameters->local_map,
-//                                    _root_local_map,
-//                                    _current_local_map /*previous local map*/);
-//  _local_maps.push_back(_current_local_map);
-//
-//  //ds reset local map generation properties
-//  resetWindowForLocalMapCreation(drop_framepoints_);
-//  return _current_local_map;
-}
-
-//ds resets the window for the local map generation
-void WorldMap::resetWindowForLocalMapCreation(const bool& drop_framepoints_) {
+  //ds reset local map generation properties
   _distance_traveled_window = 0;
   _radians_rotated_window   = 0;
+
+  //ds return new local map that is chained to a previous one
+  return _current_local_map;
 }
 
 void WorldMap::addLoopClosure(LocalMap* query_,
@@ -252,7 +247,6 @@ void WorldMap::breakTrack(Frame* frame_) {
 
   //ds reset current head
   _currently_tracked_landmarks.clear();
-  resetWindowForLocalMapCreation();
   setRobotToWorld(frame_->robotToWorld());
 }
 

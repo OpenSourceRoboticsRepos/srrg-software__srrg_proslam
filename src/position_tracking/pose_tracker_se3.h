@@ -105,8 +105,8 @@ protected:
   TransformMatrix3D _camera_left_in_world_guess_previous;
   bool _has_guess = false;
 
-  //ds track recovery
-  FramePointPointerVector _lost_points;
+  //ds lost landmarks (subset of lost framepoints during frame-to-frame tracking which is associated with landmarks)
+  LandmarkPointerVector _lost_landmarks;
 
   //ds stats only
   Count _number_of_recursive_registrations = 0;

@@ -17,7 +17,7 @@ command_line:
   option_show_top_viewer:           false
   option_drop_framepoints:          false
   option_equalize_histogram:        false
-  option_recover_landmarks:         false
+  option_recover_landmarks:         true
   option_disable_bundle_adjustment: true
   option_save_pose_graph:           false
   
@@ -51,7 +51,7 @@ base_framepoint_generation:
   #ds dynamic thresholds for feature detection
   target_number_of_keypoints_tolerance: 0.1
   detector_threshold_maximum_change:    1.0
-  detector_threshold_minimum:           5
+  detector_threshold_minimum:           0
   detector_threshold_maximum:           100
   number_of_detectors_vertical:         2
   number_of_detectors_horizontal:       2
@@ -62,7 +62,7 @@ base_framepoint_generation:
 
   #ds dynamic thresholds for descriptor tracking
   minimum_descriptor_distance_tracking: 25
-  maximum_descriptor_distance_tracking: 50
+  maximum_descriptor_distance_tracking: 75
   
   #depth sensor configuration
   maximum_reliable_depth_meters: 2.5
@@ -71,7 +71,7 @@ base_framepoint_generation:
   
   #feature density regularization
   enable_keypoint_binning: true
-  bin_size_pixels:         25
+  bin_size_pixels:         20
 
 depth_framepoint_generation:
   

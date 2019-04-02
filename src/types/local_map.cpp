@@ -9,38 +9,29 @@ LocalMap::LocalMap(Frame* frame_, const LocalMapParameters* parameters_):_identi
                                                                          _previous(nullptr),
                                                                          _keyframe(frame_),
                                                                          _parameters(parameters_) {
+  assert(frame_);
+  ++_instances;
+
   clear();
   frame_->setLocalMap(this);
   _frames.push_back(frame_);
   _keyframe->setIsKeyframe(true);
+  std::cerr << "new unlinked local map:" << this << std::endl;
 }
 
-LocalMap::LocalMap(FramePointerVector& frames_,
+LocalMap::LocalMap(Frame* frame_,
                    const LocalMapParameters* parameters_,
                    LocalMap* local_map_root_,
-                   LocalMap* local_map_previous_): _identifier(_instances),
-                                                   _root(local_map_root_),
-                                                   _previous(local_map_previous_),
-                                                   _parameters(parameters_) {
-  assert(!frames_.empty());
-  ++_instances;
+                   LocalMap* local_map_previous_): LocalMap(frame_, parameters_) {
+  _root = local_map_root_;
+  _previous = local_map_previous_;
 
-  //ds clear structures
-  clear();
-
-  //ds if the current local map is preceded by another local map
-  if (local_map_previous_) {
-
-    //ds link the preceeding local map to this one
-    _previous->setNext(this);
-  }
-
-  //ds define keyframe (currently the last frame)
-  _keyframe = frames_.back();
-  _keyframe->setIsKeyframe(true);
+  //ds link the preceeding local map to this one
+  _previous->setNext(this);
+  std::cerr << "new local map: " << this << " linked to: " << _previous << std::endl;
 
   //ds define local map position relative in the world based on the key frame
-  const TransformMatrix3D& world_to_local_map = _keyframe->worldToRobot();
+//  const TransformMatrix3D& world_to_local_map = _keyframe->worldToRobot();
 
   //ds keep track of added landmarks in order to add them only once
   std::set<Identifier> landmarks_added;
@@ -48,43 +39,43 @@ LocalMap::LocalMap(FramePointerVector& frames_,
   //ds preallocate bookkeeping with maximum allowed landmarks
   const Count maximum_number_of_landmarks = _parameters->maximum_number_of_landmarks;
 
-  //ds create item context for this local map: loop over all frames
-  for (Frame* frame: frames_) {
-    const TransformMatrix3D& robot_to_local_map = world_to_local_map*frame->robotToWorld();
-    frame->setLocalMap(this);
-    frame->setRobotToLocalMap(robot_to_local_map);
-
-    //ds for all framepoints in this frame
-    for (FramePoint* frame_point: frame->points()) {
-
-      //ds check for landmark
-      Landmark* landmark = frame_point->landmark();
-
-      //ds if we have a landmark and it has not been added yet
-      if (landmark && landmarks_added.count(landmark->identifier()) == 0) {
-
-        //ds create HBST matchables based on available landmark descriptors TODO move this operation into a method of the landmark
-        HBSTTree::MatchableVector matchables(landmark->_descriptors.size());
-        for (Count u = 0; u < matchables.size(); ++u) {
-          HBSTMatchable* matchable = new HBSTMatchable(landmark, landmark->_descriptors[u], _identifier);
-          matchables[u]            = matchable;
-          landmark->_appearance_map.insert(std::make_pair(matchable, matchable));
-        }
-        landmark->_descriptors.clear();
-        landmark->_local_maps.insert(this);
-
-        //ds create a landmark snapshot and add it to the local map
-        const PointCoordinates coordinates_in_local_map = world_to_local_map*landmark->coordinates();
-        _landmarks.insert(std::make_pair(landmark->identifier(), Closure::LandmarkState(landmark, coordinates_in_local_map)));
-
-        //ds we're only interested in the appearances generated in this local map
-        _appearances.insert(_appearances.end(), matchables.begin(), matchables.end());
-
-        //ds block further additions of this landmark
-        landmarks_added.insert(landmark->identifier());
-      }
-    }
-  }
+//  //ds create item context for this local map: loop over all frames
+//  for (Frame* frame: frames_) {
+//    const TransformMatrix3D& robot_to_local_map = world_to_local_map*frame->robotToWorld();
+//    frame->setLocalMap(this);
+//    frame->setRobotToLocalMap(robot_to_local_map);
+//
+//    //ds for all framepoints in this frame
+//    for (FramePoint* frame_point: frame->points()) {
+//
+//      //ds check for landmark
+//      Landmark* landmark = frame_point->landmark();
+//
+//      //ds if we have a landmark and it has not been added yet
+//      if (landmark && landmarks_added.count(landmark->identifier()) == 0) {
+//
+//        //ds create HBST matchables based on available landmark descriptors TODO move this operation into a method of the landmark
+//        HBSTTree::MatchableVector matchables(landmark->_descriptors.size());
+//        for (Count u = 0; u < matchables.size(); ++u) {
+//          HBSTMatchable* matchable = new HBSTMatchable(landmark, landmark->_descriptors[u], _identifier);
+//          matchables[u]            = matchable;
+//          landmark->_appearance_map.insert(std::make_pair(matchable, matchable));
+//        }
+//        landmark->_descriptors.clear();
+//        landmark->_local_maps.insert(this);
+//
+//        //ds create a landmark snapshot and add it to the local map
+//        const PointCoordinates coordinates_in_local_map = world_to_local_map*landmark->coordinates();
+//        _landmarks.insert(std::make_pair(landmark->identifier(), Closure::LandmarkState(landmark, coordinates_in_local_map)));
+//
+//        //ds we're only interested in the appearances generated in this local map
+//        _appearances.insert(_appearances.end(), matchables.begin(), matchables.end());
+//
+//        //ds block further additions of this landmark
+//        landmarks_added.insert(landmark->identifier());
+//      }
+//    }
+//  }
 
   //ds set proper identity transform for keyframe (above loop might cause numerical imprecision)
   _keyframe->setRobotToLocalMap(TransformMatrix3D::Identity());
@@ -101,9 +92,6 @@ LocalMap::LocalMap(FramePointerVector& frames_,
   if (_parameters->minimum_number_of_landmarks > landmarks_added.size()) {
     LOG_WARNING(std::cerr << "LocalMap::LocalMap|creating local map with low landmark number: " << landmarks_added.size() << std::endl)
   }
-
-  //ds gobble up frames
-  _frames.insert(_frames.end(), frames_.begin(), frames_.end());
 }
 
 LocalMap::~LocalMap() {

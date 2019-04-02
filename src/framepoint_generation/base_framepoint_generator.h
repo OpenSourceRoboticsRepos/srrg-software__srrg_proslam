@@ -1,5 +1,6 @@
 #pragma once
 #include "types/frame.h"
+#include "types/landmark.h"
 #include "intensity_feature_matcher.h"
 
 
@@ -30,11 +31,16 @@ public:
   void computeDescriptors(const cv::Mat& intensity_image_, std::vector<cv::KeyPoint>& keypoints_, cv::Mat& descriptors_);
 
   //! @brief computes tracks between current and previous image points based on appearance
-  //! @param[out] previous_points_without_tracks_ lost points
   virtual void track(Frame* frame_,
                      Frame* frame_previous_,
                      const TransformMatrix3D& camera_left_previous_in_current_,
-                     FramePointPointerVector& lost_points_,
+                     LandmarkPointerVector& lost_points_,
+                     const bool track_by_appearance_ = true) = 0;
+
+  //! @brief computes tracks between current and any past fast image point available in the landmark set
+  virtual void track(Frame* frame_,
+                     LocalMap* local_map_,
+                     const TransformMatrix3D& camera_left_previous_in_current_,
                      const bool track_by_appearance_ = true) = 0;
 
   //! @brief adjust detector thresholds (for all image streams)
@@ -42,7 +48,7 @@ public:
 
   //! @brief attempts to recover framepoints in the current image using the more precise pose estimate, retrieved after pose optimization
   //! @brief param[in] current_frame_ the affected frame carrying points to be recovered
-  virtual void recoverPoints(Frame* current_frame_, const FramePointPointerVector& lost_points_) const = 0;
+  virtual void recoverPoints(Frame* current_frame_, const LandmarkPointerVector& lost_points_) const = 0;
 
   //! @brief brutal midpoint triangulation to obtain a 3D point in the current camera frame
   const PointCoordinates getPointInCamera(const cv::Point2f& image_point_previous_,
@@ -66,7 +72,6 @@ public:
 
   const int32_t matchingDistanceTrackingThreshold() const {return _parameters->minimum_descriptor_distance_tracking;}
   const Count& numberOfDetectedKeypoints() const {return _number_of_detected_keypoints;}
-  const Count& numberOfTrackedLandmarks() const {return _number_of_tracked_landmarks;}
   const real meanDetectorThreshold() const {return _mean_detector_threshold;}
 
 //ds settings
@@ -121,9 +126,6 @@ protected:
 
   //! @brief current maximum descriptor distance for tracking
   real _maximum_descriptor_distance_tracking   = 0;
-
-  //! @brief status
-  Count _number_of_tracked_landmarks = 0;
 
 private:
 

@@ -27,12 +27,18 @@ public:
   virtual void track(Frame* frame_,
                      Frame* frame_previous_,
                      const TransformMatrix3D& camera_left_previous_in_current_,
-                     FramePointPointerVector& lost_points_,
+                     LandmarkPointerVector& lost_points_,
+                     const bool track_by_appearance_ = true) override;
+
+  //! @brief computes tracks between current and any past fast image point available in the landmark set
+  virtual void track(Frame* frame_,
+                     LocalMap* local_map_,
+                     const TransformMatrix3D& camera_left_previous_in_current_,
                      const bool track_by_appearance_ = true) override;
 
   //! @brief attempts to recover framepoints in the current image using the more precise pose estimate, retrieved after pose optimization
   //! @brief param[in] current_frame_ the affected frame carrying points to be recovered
-  virtual void recoverPoints(Frame* current_frame_, const FramePointPointerVector& lost_points_) const override;
+  virtual void recoverPoints(Frame* current_frame_, const LandmarkPointerVector& lost_points_) const override;
 
 //ds setters/getters
 public:

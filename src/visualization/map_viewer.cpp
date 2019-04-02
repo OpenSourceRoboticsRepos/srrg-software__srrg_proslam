@@ -129,6 +129,7 @@ void MapViewer::_drawLandmarks() const {
   }
   glEnd();
 
+  //ds draw tracking
   glBegin(GL_LINES);
   const PointCoordinates& robot_in_world = _world_map->robotToWorld().translation();
   for (const Landmark* point: _visible_landmarks) {
