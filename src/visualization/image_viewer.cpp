@@ -124,12 +124,16 @@ void ImageViewer::_drawTracking() {
           cv::line(_current_image, point->keypointLeft().pt, point->previous()->keypointLeft().pt, CV_COLOR_CODE_GREEN);
         }
 
-        //ds draw projected point and error
-        cv::circle(_current_image, point->projectionEstimateLeft(), 4, CV_COLOR_CODE_BLUE, 1);
-
-        //ds draw tracking line and circle
-        cv::circle(_current_image, point->keypointLeft().pt, tracking_distance_pixels, CV_COLOR_CODE_GREEN);
-        cv::line(_current_image, point->keypointLeft().pt, point->previous()->keypointLeft().pt, CV_COLOR_CODE_GREEN);
+        //ds check if the point has been tracked in frame-to-frame context
+        if (point->previous()->frame() == _current_frame->previous()) {
+          cv::circle(_current_image, point->projectionEstimateLeft(), 4, CV_COLOR_CODE_BLUE, 1);
+          cv::circle(_current_image, point->keypointLeft().pt, tracking_distance_pixels, CV_COLOR_CODE_GREEN);
+          cv::line(_current_image, point->keypointLeft().pt, point->previous()->keypointLeft().pt, CV_COLOR_CODE_GREEN);
+        } else {
+          cv::circle(_current_image, point->projectionEstimateLeft(), 4, CV_COLOR_CODE_RED, 1);
+          cv::circle(_current_image, point->keypointLeft().pt, tracking_distance_pixels, CV_COLOR_CODE_ORANGE);
+          cv::line(_current_image, point->keypointLeft().pt, point->previous()->keypointLeft().pt, CV_COLOR_CODE_ORANGE);
+        }
       }
     }
 

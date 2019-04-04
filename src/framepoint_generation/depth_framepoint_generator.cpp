@@ -213,7 +213,7 @@ void DepthFramePointGenerator::track(Frame* frame_,
     }
 
     //ds TRACKING obtain matching feature in left image (if any)
-    real descriptor_distance_best = _parameters->minimum_descriptor_distance_tracking;
+    real descriptor_distance_best = _maximum_descriptor_distance_tracking;
 
     //ds define search region (rectangular ROI)
     int32_t row_start_point = std::max(row_projection_left-_projection_tracking_distance_pixels, 0);
@@ -229,7 +229,7 @@ void DepthFramePointGenerator::track(Frame* frame_,
                                                                                                  row_end_point,
                                                                                                  col_start_point,
                                                                                                  col_end_point,
-                                                                                                 _parameters->minimum_descriptor_distance_tracking,
+                                                                                                 _maximum_descriptor_distance_tracking,
                                                                                                  track_by_appearance_,
                                                                                                  descriptor_distance_best);
 
@@ -260,7 +260,9 @@ void DepthFramePointGenerator::track(Frame* frame_,
       }
 
       //ds allocate a framepoint for the measured depth
-      FramePoint* framepoint_current = frame_->createFramepoint(feature_left, PointCoordinates(depth_point[0], depth_point[1], depth_point[2]), framepoint_previous);
+      FramePoint* framepoint_current = frame_->createFramepoint(feature_left,
+                                                                PointCoordinates(depth_point[0], depth_point[1], depth_point[2]),
+                                                                framepoint_previous);
 
       //ds check if we have an estimated depth point that entered the active point set
       if (framepoint_current->hasUnreliableDepth()) {
@@ -341,7 +343,7 @@ void DepthFramePointGenerator::track(Frame* frame_,
     }
 
     //ds TRACKING obtain matching feature in left image (if any)
-    real descriptor_distance_best = _parameters->minimum_descriptor_distance_tracking;
+    real descriptor_distance_best = _maximum_descriptor_distance_tracking;
 
     //ds define search region (rectangular ROI)
     int32_t row_start_point = std::max(row_projection_left-_projection_tracking_distance_pixels, 0);
@@ -358,7 +360,7 @@ void DepthFramePointGenerator::track(Frame* frame_,
                                                                                                  row_end_point,
                                                                                                  col_start_point,
                                                                                                  col_end_point,
-                                                                                                 _parameters->minimum_descriptor_distance_tracking,
+                                                                                                 _maximum_descriptor_distance_tracking,
                                                                                                  track_by_appearance_,
                                                                                                  descriptor_distance_best);
 
@@ -394,7 +396,9 @@ void DepthFramePointGenerator::track(Frame* frame_,
     }
 
     //ds allocate a framepoint for the measured depth
-    FramePoint* framepoint_current = frame_->createFramepoint(feature_left, PointCoordinates(depth_point[0], depth_point[1], depth_point[2]), landmark->lastUpdate());
+    FramePoint* framepoint_current = frame_->createFramepoint(feature_left,
+                                                              PointCoordinates(depth_point[0], depth_point[1], depth_point[2]),
+                                                              landmark->lastUpdate());
 
     //ds VSUALIZATION ONLY
     framepoint_current->setProjectionEstimateLeft(cv::Point2f(col_projection_left, row_projection_left));
@@ -497,7 +501,7 @@ void DepthFramePointGenerator::recoverPoints(Frame* current_frame_, const Landma
     }
 
     //ds if descriptor distance is to high
-    if (cv::norm(point_previous->lastUpdate()->descriptorLeft(), descriptor_left, SRRG_PROSLAM_DESCRIPTOR_NORM) > _parameters->minimum_descriptor_distance_tracking) {
+    if (cv::norm(point_previous->lastUpdate()->descriptorLeft(), descriptor_left, SRRG_PROSLAM_DESCRIPTOR_NORM) > _maximum_descriptor_distance_tracking) {
       continue;
     }
     keypoint_buffer_left[0].pt += corner_left;

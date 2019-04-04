@@ -36,6 +36,9 @@ protected:
   //ds objective
   TransformMatrix3D _previous_to_current = TransformMatrix3D::Identity();
 
+  //ds true if measurement is from frame-to-frame tracking
+  std::vector<bool> _isFrameToFrameMeasurement;
+
   Count _number_of_rows_image = 0;
   Count _number_of_cols_image = 0;
 };

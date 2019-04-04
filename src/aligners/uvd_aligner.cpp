@@ -23,6 +23,7 @@ namespace proslam {
     _weights_translation.resize(_number_of_measurements, 1);
     _moving.resize(_number_of_measurements);
     _fixed.resize(_number_of_measurements);
+    _isFrameToFrameMeasurement.resize(_number_of_measurements);
 
     //ds fill buffers
     for (Index u = 0; u < _number_of_measurements; ++u) {
@@ -34,18 +35,42 @@ namespace proslam {
       _fixed[u](1) = frame_point->imageCoordinatesLeft().y();
       _fixed[u](2) = frame_point->cameraCoordinatesLeft().z();
 
-      //ds if we have a landmark
-      if (frame_point->landmark()) {
+      //ds in case the point has been tracked frame-to-frame
+      if (frame_point->previous()->frame() == frame_previous_) {
+        _isFrameToFrameMeasurement[u] = true;
 
-        //ds prefer landmark estimate
-        _moving[u] = frame_point->previous()->cameraCoordinatesLeftLandmark();
+        //ds if we have a landmark
+        if (frame_point->landmark()) {
 
-        //ds increase weight linear in the number of updates
-        _information_matrix_vector[u] *= (1+frame_point->landmark()->numberOfUpdates());
+          //ds prefer landmark estimate
+          _moving[u] = frame_point->previous()->cameraCoordinatesLeftLandmark();
+
+          //ds increase weight linear in the number of updates
+          _information_matrix_vector[u] *= (1+frame_point->landmark()->numberOfUpdates());
+        } else {
+
+          //ds set moving part (3D point coordinates)
+          _moving[u] = frame_point->previous()->cameraCoordinatesLeft();
+        }
       } else {
+        _isFrameToFrameMeasurement[u] = false;
 
-        //ds set moving part (3D point coordinates)
-        _moving[u] = frame_point->previous()->cameraCoordinatesLeft();
+        //ds if we have a landmark
+        if (frame_point->landmark()) {
+
+          //ds prefer landmark estimate
+          _moving[u] = frame_point->landmark()->coordinates();
+
+          //ds increase weight linear in the number of updates (reduced for frame-to-local-map tracks)
+          _information_matrix_vector[u] *= (1+frame_point->landmark()->numberOfUpdates());
+        } else {
+
+          //ds set moving part (3D point coordinates)
+          _moving[u] = frame_point->previous()->worldCoordinates();
+
+          //ds reduce weight for frame-to-local-map tracks
+          _information_matrix_vector[u] *= 0.5;
+        }
       }
 
       //ds we scale the depth error by a factor to be competitive with the U V (pixel) error which is in integer format
@@ -75,6 +100,7 @@ namespace proslam {
 
   //ds linearize the system: to be called inside oneRound
   void UVDAligner::linearize(const bool& ignore_outliers_) {
+    const TransformMatrix3D worldToCameraLeftCurrent = _previous_to_current*_frame_previous->worldToCameraLeft();
 
     //ds initialize setup
     _H.setZero();
@@ -90,8 +116,17 @@ namespace proslam {
       _omega      = _information_matrix_vector[u];
 
       //ds compute the point in the camera frame
-      const PointCoordinates predicted_point_in_camera = _previous_to_current*_moving[u];
-      const real depth_meters                          = predicted_point_in_camera.z();
+      PointCoordinates predicted_point_in_camera;
+      if (_isFrameToFrameMeasurement[u]) {
+
+        //ds moving is in previous camera frame
+        predicted_point_in_camera = _previous_to_current*_moving[u];
+      } else {
+
+        //ds moving is in world frame (any past frame)
+        predicted_point_in_camera = worldToCameraLeftCurrent*_moving[u];
+      }
+      const real depth_meters = predicted_point_in_camera.z();
       if (depth_meters <= _minimum_reliable_depth_meters) {
         continue;
       }

@@ -71,8 +71,6 @@ void Landmark::update(FramePoint* point_) {
   assert(_last_update->origin() == _origin);
   assert(point_->previous() == _last_update);
   _last_update = point_;
-
-  //ds only at this point a framepoint will get associated automatically with a landmark!
   _last_update->setLandmark(this);
 
   //ds update appearance history (left descriptors only)
@@ -240,14 +238,12 @@ void Landmark::merge(Landmark* landmark_) {
     for (Index index = 1; index < framepoints_sorted.size(); ++index) {
       _last_update = framepoints_sorted[index];
       _last_update->setPrevious(framepoints_sorted[index-1]);
-      _last_update->setLandmark(this);
       assert(_last_update->previous()->identifier() < _last_update->identifier());
     }
   } else {
 
     //ds connect framepoint history normally (last update of this with origin of absorbed landmark)
     landmark_->_origin->setPrevious(_last_update);
-    landmark_->_origin->setLandmark(this);
 
     //ds update track lengths and landmark references until we arrive in the last framepoint of the absorbed landmark
     //ds which will replace the _last_update of this landmark

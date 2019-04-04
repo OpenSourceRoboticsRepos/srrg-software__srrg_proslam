@@ -45,9 +45,10 @@ void FramePoint::setPrevious(FramePoint* previous_, const bool& move_origin_) {
   //ds update linked list
   previous_->_next = this;
   _previous = previous_;
-  _has_unreliable_depth = previous_->_has_unreliable_depth;
 
-  //ds update current
+
+  _landmark = previous_->_landmark;
+  _has_unreliable_depth = previous_->_has_unreliable_depth;
   setTrackLength(previous_->trackLength()+1);
   if (move_origin_) {
     setOrigin(previous_->origin());
