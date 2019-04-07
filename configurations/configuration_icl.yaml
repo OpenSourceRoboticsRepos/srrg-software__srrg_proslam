@@ -52,7 +52,7 @@ base_framepoint_generation:
   target_number_of_keypoints_tolerance: 0.1
   detector_threshold_maximum_change:    0.5
   detector_threshold_minimum:           0
-  detector_threshold_maximum:           25
+  detector_threshold_maximum:           10
   number_of_detectors_vertical:         2
   number_of_detectors_horizontal:       2
 
@@ -71,7 +71,7 @@ base_framepoint_generation:
   
   #feature density regularization
   enable_keypoint_binning: true
-  bin_size_pixels:         30
+  bin_size_pixels:         35
 
 depth_framepoint_generation:
   
@@ -82,7 +82,7 @@ depth_framepoint_generation:
   enable_bilateral_filtering: false
   
   #enable point triangulation (for pixels invalid depths)
-  enable_point_triangulation: true
+  enable_point_triangulation: false
 
 tracking:
 
@@ -109,7 +109,7 @@ tracking:
   #pose optimization: aligner unit configuration
   aligner->error_delta_for_convergence:  1e-5
   aligner->maximum_error_kernel:         9
-  aligner->damping:                      10
+  aligner->damping:                      1
   aligner->maximum_number_of_iterations: 1000
   aligner->minimum_number_of_inliers:    0
   aligner->minimum_inlier_ratio:         0

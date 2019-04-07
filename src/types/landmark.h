@@ -1,5 +1,6 @@
 #pragma once
 #include "frame.h"
+#include <unordered_set>
 
 namespace proslam {
 
@@ -146,6 +147,6 @@ private:
 typedef std::vector<Landmark*> LandmarkPointerVector;
 typedef std::pair<const Identifier, Landmark*> LandmarkPointerMapElement;
 typedef std::map<const Identifier, Landmark*> LandmarkPointerMap;
-typedef std::set<const Landmark*> LandmarkPointerSet;
+typedef std::unordered_set<Landmark*> LandmarkPointerSet;
 
 }

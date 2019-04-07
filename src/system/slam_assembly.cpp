@@ -484,7 +484,6 @@ void SLAMAssembly::playbackMessageFile() {
       //ds free image references (GUI gets copies)
       image_left.release();
       image_right.release();
-//      getchar();
     }
   }
   _message_reader.close();

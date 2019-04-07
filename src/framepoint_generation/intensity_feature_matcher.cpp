@@ -100,7 +100,6 @@ IntensityFeature* IntensityFeatureMatcher::getMatchingFeatureInRectangularRegion
           const real descriptor_distance = cv::norm(descriptor_reference_,
                                                     feature_lattice[row][col]->descriptor,
                                                     SRRG_PROSLAM_DESCRIPTOR_NORM);
-
           if (descriptor_distance < descriptor_distance_best_) {
             descriptor_distance_best_ = descriptor_distance;
             row_best = row;

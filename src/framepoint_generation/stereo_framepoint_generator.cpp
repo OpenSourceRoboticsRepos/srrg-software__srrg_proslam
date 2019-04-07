@@ -266,7 +266,7 @@ void StereoFramePointGenerator::compute(Frame* frame_) {
 void StereoFramePointGenerator::track(Frame* frame_,
                                       Frame* frame_previous_,
                                       const TransformMatrix3D& camera_left_previous_in_current_,
-                                      LandmarkPointerVector& lost_points_,
+                                      LandmarkPointerSet& lost_points_,
                                       const bool track_by_appearance_) {
   if (!frame_ || !frame_previous_) {
     throw std::runtime_error("StereoFramePointGenerator::track|called with invalid frames");
@@ -280,13 +280,12 @@ void StereoFramePointGenerator::track(Frame* frame_,
   framepoints.resize(framepoints_previous.size());
 
   //ds store points for which we couldn't find a track candidate
-  lost_points_.resize(framepoints_previous.size());
+  lost_points_.reserve(framepoints_previous.size());
 
   //ds tracked and triangulated features (to not consider them in the exhaustive stereo matching)
   std::set<uint32_t> matched_indices_left;
   std::set<uint32_t> matched_indices_right;
   Count number_of_tracked_points       = 0;
-  Count number_of_points_lost  = 0;
   real accumulated_descriptor_distance = 0;
 
   //ds for each previous point
@@ -413,19 +412,17 @@ void StereoFramePointGenerator::track(Frame* frame_,
         _feature_matcher_right.feature_lattice[feature_right->row][feature_right->col] = nullptr;
 
         if (point_previous->landmark()) {
-          frame_->localMap()->landmarksTracked().emplace_back(point_previous->landmark());
+          frame_->localMap()->landmarksTracked().insert(point_previous->landmark());
         }
       }
     }
 
     //ds if we couldn't track the point
     if (!point_previous->next() && point_previous->landmark()) {
-      lost_points_[number_of_points_lost] = point_previous->landmark();
-      ++number_of_points_lost;
+      lost_points_.insert(point_previous->landmark());
     }
   }
   framepoints.resize(number_of_tracked_points);
-  lost_points_.resize(number_of_points_lost);
   frame_previous_->setAverageDescriptorDistanceTracking(accumulated_descriptor_distance/number_of_tracked_points);
 
   //ds remove matched indices from candidate pools
@@ -434,11 +431,11 @@ void StereoFramePointGenerator::track(Frame* frame_,
   LOG_DEBUG(std::cerr << "StereoFramePointGenerator::track|tracked and triangulated points: " << number_of_tracked_points
                       << "/" << framepoints_previous.size() << " (landmarks tracked: " << frame_->localMap()->landmarksTracked().size()
                       << " untracked: " << frame_->localMap()->landmarksUntracked().size() << ")" << std::endl)
-  LOG_DEBUG(std::cerr << "StereoFramePointGenerator::track|lost points: " << number_of_points_lost
+  LOG_DEBUG(std::cerr << "StereoFramePointGenerator::track|lost points: " << lost_points_.size()
                       << "/" << framepoints_previous.size() << std::endl)
 }
 
-void StereoFramePointGenerator::recoverPoints(Frame* current_frame_, const LandmarkPointerVector& lost_points_) const {
+void StereoFramePointGenerator::recoverPoints(Frame* current_frame_, LandmarkPointerSet& lost_points_) const {
 
   //ds precompute transforms
   const TransformMatrix3D world_to_camera_left  = current_frame_->worldToCameraLeft();

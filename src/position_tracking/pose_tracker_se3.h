@@ -106,7 +106,7 @@ protected:
   bool _has_guess = false;
 
   //ds lost landmarks (subset of lost framepoints during frame-to-frame tracking which is associated with landmarks)
-  LandmarkPointerVector _lost_landmarks;
+  LandmarkPointerSet _lost_landmarks;
 
   //ds stats only
   Count _number_of_recursive_registrations = 0;

@@ -72,13 +72,8 @@ public:
   inline AppearanceVector& appearances() {return _appearances;}
   inline const AppearanceVector& appearances() const {return _appearances;}
 
-  void addLandmarkTracked(Landmark* landmark) {_landmarks_tracked.push_back(landmark);}
-  void addLandmarksTracked(LandmarkPointerVector& landmarks) {_landmarks_tracked.insert(_landmarks_tracked.end(), landmarks.begin(), landmarks.end());}
-  inline LandmarkPointerVector& landmarksTracked() {return _landmarks_tracked;}
-
-  void addLandmarkUntracked(Landmark* landmark) {_landmarks_untracked.push_back(landmark);}
-  void addLandmarksUntracked(LandmarkPointerVector& landmarks) {_landmarks_untracked.insert(_landmarks_untracked.end(), landmarks.begin(), landmarks.end());}
-  inline LandmarkPointerVector& landmarksUntracked() {return _landmarks_untracked;}
+  inline LandmarkPointerSet& landmarksTracked() {return _landmarks_tracked;}
+  inline LandmarkPointerSet& landmarksUntracked() {return _landmarks_untracked;}
 
   //! @brief checks whether the current local map has reached a certain confidence threshold or if it is still actively tracked (incomplete)
   //! @return true if ready for full local map processing, false otherwise
@@ -119,10 +114,10 @@ protected:
   Closure::ClosureConstraintVector _closures;
 
   //! @brief currently tracked landmarks
-  LandmarkPointerVector _landmarks_tracked;
+  LandmarkPointerSet _landmarks_tracked;
 
   //! @brief currently untracked landmarks
-  LandmarkPointerVector _landmarks_untracked;
+  LandmarkPointerSet _landmarks_untracked;
 
   //ds grant access to local map producer
   friend WorldMap;

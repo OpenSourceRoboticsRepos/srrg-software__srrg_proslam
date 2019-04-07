@@ -228,10 +228,20 @@ void PoseTrackerSE3::_track(Frame* previous_frame_,
   _framepoint_generator->setMaximumDescriptorDistanceTracking(_current_descriptor_distance_tracking);
 
   //ds track points frame-to-frame (high projection confidence)
-  _framepoint_generator->track(current_frame_, previous_frame_, _previous_to_current_camera, _lost_landmarks, track_by_appearance_);
+  //ds cleans and populates lost landmarks for the frame-to-frame tracking (not added to untracked buffer until recovery was performed)
+  _framepoint_generator->track(current_frame_,
+                               previous_frame_,
+                               _previous_to_current_camera,
+                               _lost_landmarks,
+                               track_by_appearance_);
 
   //ds track remaining points frame-to-local-map (low projection confidence)
-  _framepoint_generator->track(current_frame_, current_frame_->localMap(), _previous_to_current_camera, track_by_appearance_);
+  //ds populates lost landmarks for the frame-to-local-map tracking (not added to untracked buffer until recovery was performed)
+  _framepoint_generator->track(current_frame_,
+                               current_frame_->localMap(),
+                               _previous_to_current_camera,
+                               _lost_landmarks,
+                               track_by_appearance_);
 
   //ds adjust bookkeeping
   _number_of_tracked_landmarks = current_frame_->localMap()->landmarksTracked().size();
@@ -478,6 +488,8 @@ void PoseTrackerSE3::_updatePoints(WorldMap* context_, Frame* frame_) {
   //ds start landmark generation/update
   _context->currentlyTrackedLandmarks().clear();
   _context->currentlyTrackedLandmarks().reserve(frame_->points().size());
+
+  //ds if a local map is available, prepare the update for the tracked landmark buffer
   if (frame_->localMap()) {
     const Count numberOfLandmarksTracked = frame_->localMap()->landmarksTracked().size();
     frame_->localMap()->landmarksTracked().reserve(numberOfLandmarksTracked+frame_->points().size());
@@ -503,7 +515,7 @@ void PoseTrackerSE3::_updatePoints(WorldMap* context_, Frame* frame_) {
       //ds create a landmark and associate it with the current framepoint
       landmark = context_->createLandmark(point);
       if (frame_->localMap()) {
-        frame_->localMap()->landmarksTracked().emplace_back(landmark);
+        frame_->localMap()->landmarksTracked().insert(landmark);
       }
     }
 
@@ -523,10 +535,9 @@ void PoseTrackerSE3::_updatePoints(WorldMap* context_, Frame* frame_) {
   }
   LOG_INFO(std::cerr << "PoseTracker3D::_updatePoints|landmarks tracked: " << _number_of_active_landmarks << std::endl)
 
-  //ds add lost points to untracked landmarks
+  //ds add remaining lost points to untracked landmarks (populated in tracking and decimated in recovery)
   if (frame_->localMap()) {
-    LOG_INFO(std::cerr << "PoseTracker3D::_updatePoints|landmarks lost: " << _lost_landmarks.size() << std::endl)
-    frame_->localMap()->landmarksUntracked().insert(frame_->localMap()->landmarksUntracked().end(), _lost_landmarks.begin(), _lost_landmarks.end());
+    frame_->localMap()->landmarksUntracked().insert(_lost_landmarks.begin(), _lost_landmarks.end());
     LOG_INFO(std::cerr << "PoseTracker3D::_updatePoints|landmarks untracked: " << frame_->localMap()->landmarksUntracked().size() << std::endl)
   }
 
@@ -554,7 +565,7 @@ void PoseTrackerSE3::_updatePoints(WorldMap* context_, Frame* frame_) {
     ++number_of_temporary_points;
   }
   frame_->temporaryPoints().resize(number_of_temporary_points);
-  LOG_DEBUG(std::cerr << "PoseTracker3D::_updatePoints|updated temporary points: " << frame_->temporaryPoints().size() << std::endl)
+  LOG_INFO(std::cerr << "PoseTracker3D::_updatePoints|updated temporary points: " << frame_->temporaryPoints().size() << std::endl)
   CHRONOMETER_STOP(landmark_optimization)
 }
 

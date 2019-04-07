@@ -166,7 +166,7 @@ void DepthFramePointGenerator::compute(Frame* frame_) {
 void DepthFramePointGenerator::track(Frame* frame_,
                                      Frame* frame_previous_,
                                      const TransformMatrix3D& camera_left_previous_in_current_,
-                                     LandmarkPointerVector& lost_points_,
+                                     LandmarkPointerSet& lost_landmarks_,
                                      const bool track_by_appearance_) {
   if (!frame_ || !frame_previous_) {
     throw std::runtime_error("DepthFramePointGenerator::track|called with invalid frames");
@@ -185,12 +185,12 @@ void DepthFramePointGenerator::track(Frame* frame_,
   framepoints.resize(framepoints_previous.size());
 
   //ds store points for which we couldn't find a track candidate
-  lost_points_.resize(framepoints_previous.size());
+  lost_landmarks_.clear();
+  lost_landmarks_.reserve(framepoints_previous.size());
 
   //ds tracked and triangulated features (to not consider them in the exhaustive stereo matching)
   std::set<uint32_t> matched_indices_left;
   Count number_of_points       = 0;
-  Count number_of_points_lost  = 0;
   Count number_of_points_upgraded_from_estimated_depth = 0;
 
   //ds for each previous point
@@ -277,7 +277,7 @@ void DepthFramePointGenerator::track(Frame* frame_,
       ++number_of_points;
 
       if (framepoint_previous->landmark()) {
-        frame_->localMap()->landmarksTracked().emplace_back(framepoint_previous->landmark());
+        frame_->localMap()->landmarksTracked().insert(framepoint_previous->landmark());
       }
     }
 
@@ -285,50 +285,44 @@ void DepthFramePointGenerator::track(Frame* frame_,
     if (!framepoint_previous->next()              &&
         !framepoint_previous->hasUnreliableDepth()&&
         framepoint_previous->landmark()           ) {
-      lost_points_[number_of_points_lost] = framepoint_previous->landmark();
-      ++number_of_points_lost;
+      lost_landmarks_.insert(framepoint_previous->landmark());
     }
   }
   framepoints.resize(number_of_points);
-  lost_points_.resize(number_of_points_lost);
 
   //ds remove matched indices from candidate pools
   _feature_matcher_left.prune(matched_indices_left);
 
   LOG_INFO(std::cerr << "DepthFramePointGenerator::track|tracked points frame-to-frame: " << number_of_points
-                      << "/" << framepoints_previous.size() << " (landmarks tracked: " << frame_->localMap()->landmarksTracked().size()
-                      << " untracked: " << frame_->localMap()->landmarksUntracked().size()
-                      << " new untracked: " << lost_points_.size() << ")" << std::endl)
+                      << "/" << framepoints_previous.size() << " (landmarks: " << frame_->localMap()->landmarksTracked().size() << ")" << std::endl)
   LOG_DEBUG(std::cerr << "DepthFramePointGenerator::track|tracked points with infinity depth: " << frame_->temporaryPoints().size() << std::endl)
   LOG_DEBUG(std::cerr << "DepthFramePointGenerator::track|tracked points with depth and previous infinity depth: " << number_of_points_upgraded_from_estimated_depth << std::endl)
-  LOG_DEBUG(std::cerr << "DepthFramePointGenerator::track|lost points: " << number_of_points_lost
-                      << "/" << framepoints_previous.size() << std::endl)
+  LOG_INFO(std::cerr << "DepthFramePointGenerator::track|total lost landmarks: " << lost_landmarks_.size() << " (frame-to-frame)" << std::endl)
 }
 
 void DepthFramePointGenerator::track(Frame* frame_,
                                      LocalMap* local_map_,
                                      const TransformMatrix3D& camera_left_previous_in_current_,
+                                     LandmarkPointerSet& lost_landmarks_,
                                      const bool track_by_appearance_) {
   assert(frame_);
+  assert(frame_->previous());
   assert(local_map_);
-  LandmarkPointerVector& landmarksUntracked = local_map_->landmarksUntracked();
+  LandmarkPointerSet& landmarksUntracked = local_map_->landmarksUntracked();
   const Count numberOfLandmarksUntracked = landmarksUntracked.size();
-
-  //ds new vector of untracked landmarks (populated simultaneously during evaluation), best case remains empty
-  LandmarkPointerVector landmarksUntrackedUpdated;
-  landmarksUntrackedUpdated.reserve(numberOfLandmarksUntracked);
 
   //ds ouput vector (we store new tracks as additional framepoints), best case we manage to add all untracked landmarks
   FramePointPointerVector& framepoints(frame_->points());
   framepoints.reserve(framepoints.size()+numberOfLandmarksUntracked);
   const Matrix3& camera_calibration_matrix = _camera_left->cameraMatrix();
+  const TransformMatrix3D world_to_camera_left_current = camera_left_previous_in_current_*frame_->previous()->worldToCameraLeft();
   std::set<uint32_t> matched_indices_left;
 
   //ds for each untracked landmark
   for (Landmark* landmark: landmarksUntracked) {
 
     //ds transform the point into the current camera frame
-    const Vector3 point_in_camera_left_prediction(camera_left_previous_in_current_*frame_->worldToCameraLeft()*landmark->coordinates());
+    const Vector3 point_in_camera_left_prediction(world_to_camera_left_current*landmark->coordinates());
 
     //ds project the point into the current left image plane
     const Vector3 point_in_image_left(camera_calibration_matrix*point_in_camera_left_prediction);
@@ -338,7 +332,7 @@ void DepthFramePointGenerator::track(Frame* frame_,
     //ds skip point if not in image plane
     if (col_projection_left < 0 || col_projection_left > _number_of_cols_image ||
         row_projection_left < 0 || row_projection_left > _number_of_rows_image) {
-      landmarksUntrackedUpdated.emplace_back(landmark);
+      lost_landmarks_.insert(landmark);
       continue;
     }
 
@@ -366,7 +360,7 @@ void DepthFramePointGenerator::track(Frame* frame_,
 
     //ds if no match was found
     if (!feature_left) {
-      landmarksUntrackedUpdated.emplace_back(landmark);
+      lost_landmarks_.insert(landmark);
       continue;
     }
 
@@ -375,7 +369,7 @@ void DepthFramePointGenerator::track(Frame* frame_,
 
     //ds skip if below minimum depth
     if (depth_point[2] < _parameters->minimum_depth_meters) {
-      landmarksUntrackedUpdated.emplace_back(landmark);
+      lost_landmarks_.insert(landmark);
       continue;
     }
 
@@ -391,7 +385,6 @@ void DepthFramePointGenerator::track(Frame* frame_,
 
       //ds VSUALIZATION ONLY
       framepoint_current->setProjectionEstimateLeft(cv::Point2f(col_projection_left, row_projection_left));
-      landmarksUntrackedUpdated.emplace_back(landmark);
       continue;
     }
 
@@ -407,53 +400,53 @@ void DepthFramePointGenerator::track(Frame* frame_,
     framepoints.emplace_back(framepoint_current);
 
     //ds store landmark in tracked buffer
-    local_map_->landmarksTracked().emplace_back(landmark);
+    local_map_->landmarksTracked().insert(landmark);
   }
 
   //ds remove matched indices from candidate pools
   _feature_matcher_left.prune(matched_indices_left);
 
-  //ds update remaining untracked landmarks
-  LOG_INFO(std::cerr << "DepthFramePointGenerator::track|tracked landmarks frame-to-local-map: "
-                     << landmarksUntracked.size()-landmarksUntrackedUpdated.size() << "/" << landmarksUntracked.size()
-                     << " (landmarks untracked: " << landmarksUntrackedUpdated.size() << ")" << std::endl)
-  landmarksUntracked = std::move(landmarksUntrackedUpdated);
+  LOG_INFO(std::cerr << "DepthFramePointGenerator::track|tracked landmarks: " << matched_indices_left.size()
+                     << "/" << local_map_->landmarksUntracked().size() << " (frame-to-map)" << std::endl)
+  LOG_INFO(std::cerr << "DepthFramePointGenerator::track|total lost landmarks: " << lost_landmarks_.size() << " (frame-to-map)" << std::endl)
+
+  //ds clear untracked landmarks, they are set again after the recovery with the lost landmarks buffer
+  landmarksUntracked.clear();
 }
 
-void DepthFramePointGenerator::recoverPoints(Frame* current_frame_, const LandmarkPointerVector& lost_points_) const {
+void DepthFramePointGenerator::recoverPoints(Frame* current_frame_, LandmarkPointerSet& lost_landmarks_) const {
 
   //ds precompute transforms
   const TransformMatrix3D world_to_camera_left  = current_frame_->worldToCameraLeft();
   const CameraMatrix& camera_calibration_matrix = _camera_left->cameraMatrix();
 
-  //ds buffers
+  //ds working buffers (to avoid repetitive instantiation overhead)
   const cv::Mat& intensity_image_left = current_frame_->intensityImageLeft();
   std::vector<cv::KeyPoint> keypoint_buffer_left(1);
+
+  //ds points that could not be recovered (set as out parameter)
+  LandmarkPointerSet unrecovered_lost_landmarks;
+  unrecovered_lost_landmarks.reserve(lost_landmarks_.size());
 
   //ds recover lost landmarks
   const Count number_of_tracked_points = current_frame_->points().size();
   Index index_lost_point_recovered     = number_of_tracked_points;
-  current_frame_->points().resize(number_of_tracked_points+lost_points_.size());
+  current_frame_->points().resize(number_of_tracked_points+lost_landmarks_.size());
   current_frame_->localMap()->landmarksTracked().reserve(current_frame_->points().size());
-  for (Landmark* point_previous: lost_points_) {
-    assert(point_previous->lastUpdate()->frame() == current_frame_->previous());
+  for (Landmark* landmark: lost_landmarks_) {
+    assert(landmark->lastUpdate()->frame() == current_frame_->previous());
 
-    //ds get point into current camera - based on last track
-    PointCoordinates point_in_camera_homogeneous(Vector3::Zero());
-
-    //ds if we have a landmark at hand
-    point_previous->incrementNumberOfRecoveries();
-
-      //ds get point in camera frame based on landmark coordinates
-    point_in_camera_homogeneous = world_to_camera_left*point_previous->coordinates();
+    //ds increase count for recovery attempts which terminates recovery if a threshold is reached
+    landmark->incrementNumberOfRecoveries();
 
     //ds obtain point projection on camera image plane
-    PointCoordinates point_in_image_left = camera_calibration_matrix*point_in_camera_homogeneous;
+    PointCoordinates point_in_image_left = camera_calibration_matrix*world_to_camera_left*landmark->coordinates();
     point_in_image_left /= point_in_image_left.z();
 
     //ds if out of FOV
     if (point_in_image_left.x() < 0 || point_in_image_left.x() > _camera_left->numberOfImageCols()  ||
         point_in_image_left.y() < 0 || point_in_image_left.y() > _camera_left->numberOfImageRows()  ) {
+      unrecovered_lost_landmarks.insert(landmark);
       continue;
     }
 
@@ -466,11 +459,12 @@ void DepthFramePointGenerator::recoverPoints(Frame* current_frame_, const Landma
     //ds if depth is in the invalid range - skip the point
     if (depth_point[2] < _parameters->minimum_depth_meters ||
         depth_point[2] >= _parameters->maximum_depth_meters) {
+      unrecovered_lost_landmarks.insert(landmark);
       continue;
     }
 
     //ds this can be moved outside of the loop if keypoint sizes are constant
-    const float regional_border_center = 5*point_previous->lastUpdate()->keypointLeft().size;
+    const float regional_border_center = 5*landmark->lastUpdate()->keypointLeft().size;
     const cv::Point2f offset_keypoint_half(regional_border_center, regional_border_center);
     const float regional_full_height = regional_border_center+regional_border_center+1;
 
@@ -479,8 +473,7 @@ void DepthFramePointGenerator::recoverPoints(Frame* current_frame_, const Landma
         projection_left.x >= _camera_left->numberOfImageCols()-regional_border_center-1 ||
         projection_left.y <= regional_border_center+1                                   ||
         projection_left.y >= _camera_left->numberOfImageRows()-regional_border_center-1 ) {
-
-      //ds skip complete tracking
+      unrecovered_lost_landmarks.insert(landmark);
       continue;
     }
 
@@ -489,7 +482,7 @@ void DepthFramePointGenerator::recoverPoints(Frame* current_frame_, const Landma
     const cv::Rect_<float> region_of_interest_left(corner_left.x, corner_left.y, regional_full_height, regional_full_height);
 
     //ds extract descriptors at this position: LEFT
-    keypoint_buffer_left[0]    = point_previous->lastUpdate()->keypointLeft();
+    keypoint_buffer_left[0]    = landmark->lastUpdate()->keypointLeft();
     keypoint_buffer_left[0].pt = offset_keypoint_half;
     cv::Mat descriptor_left;
     const cv::Mat roi_left(intensity_image_left(region_of_interest_left));
@@ -497,11 +490,13 @@ void DepthFramePointGenerator::recoverPoints(Frame* current_frame_, const Landma
 
     //ds if no descriptor could be computed
     if (descriptor_left.rows == 0) {
+      unrecovered_lost_landmarks.insert(landmark);
       continue;
     }
 
     //ds if descriptor distance is to high
-    if (cv::norm(point_previous->lastUpdate()->descriptorLeft(), descriptor_left, SRRG_PROSLAM_DESCRIPTOR_NORM) > _maximum_descriptor_distance_tracking) {
+    if (cv::norm(landmark->lastUpdate()->descriptorLeft(), descriptor_left, SRRG_PROSLAM_DESCRIPTOR_NORM) > _maximum_descriptor_distance_tracking) {
+      unrecovered_lost_landmarks.insert(landmark);
       continue;
     }
     keypoint_buffer_left[0].pt += corner_left;
@@ -510,16 +505,18 @@ void DepthFramePointGenerator::recoverPoints(Frame* current_frame_, const Landma
     IntensityFeature* feature = new IntensityFeature(keypoint_buffer_left[0], descriptor_left, 0);
 
     //ds at this point we have a valid depth measurement - obtain coordinates in the depth image
-    FramePoint* framepoint = current_frame_->createFramepoint(feature, PointCoordinates(depth_point[0], depth_point[1], depth_point[2]), point_previous->lastUpdate());
+    FramePoint* framepoint = current_frame_->createFramepoint(feature, PointCoordinates(depth_point[0], depth_point[1], depth_point[2]), landmark->lastUpdate());
 
     //ds set the point to the control structure
     current_frame_->points()[index_lost_point_recovered] = framepoint;
     ++index_lost_point_recovered;
-    current_frame_->localMap()->landmarksTracked().emplace_back(framepoint->landmark());
+    current_frame_->localMap()->landmarksTracked().insert(framepoint->landmark());
   }
   current_frame_->points().resize(index_lost_point_recovered);
-  LOG_DEBUG(std::cerr << "DepthFramePointGenerator::recoverPoints|recovered points: "
-                      << current_frame_->points().size()-number_of_tracked_points << "/" << lost_points_.size() << std::endl)
+  LOG_INFO(std::cerr << "DepthFramePointGenerator::recoverPoints|recovered landmarks: "
+                      << current_frame_->points().size()-number_of_tracked_points << "/" << lost_landmarks_.size() << " (frame-to-map)" << std::endl)
+  LOG_INFO(std::cerr << "DepthFramePointGenerator::recoverPoints|definitely lost landmarks: " << unrecovered_lost_landmarks.size() << std::endl;)
+  lost_landmarks_ = std::move(unrecovered_lost_landmarks);
 }
 
 void DepthFramePointGenerator::_computeDepthMap(cv::Mat& right_depth_image) {
