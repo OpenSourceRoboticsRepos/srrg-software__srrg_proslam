@@ -69,9 +69,41 @@ Frame* WorldMap::createFrame(const double& timestamp_image_left_seconds_){
   return _current_frame;
 }
 
-Landmark* WorldMap::createLandmark(FramePoint* origin_) {
-  Landmark* landmark = new Landmark(origin_, _parameters->landmark);
-  _landmarks.insert(std::make_pair(landmark->identifier(), landmark));
+Landmark* WorldMap::createLandmark(FramePoint* framepoint_in_current_frame_) {
+//  bool coordinates_are_unique = true;
+
+  //ds obtain world coordinates for landmark initialization
+  Vector3 coordinates_in_world(Vector3::Zero());
+  FramePoint* iterator = framepoint_in_current_frame_;
+  while (iterator) {
+    coordinates_in_world += iterator->worldCoordinates();
+    iterator = iterator->previous();
+  }
+  coordinates_in_world /= (framepoint_in_current_frame_->trackLength()+1);
+
+  //ds retrieve closest landmark to this candidate in the current active local map (if any)
+  Landmark* landmark = nullptr;
+  if (_current_frame->localMap()) {
+    std::cerr << "retrieving" << std::endl;
+    landmark = _current_frame->localMap()->getClosestLandmark(coordinates_in_world);
+    std::cerr << "retrieved" << std::endl;
+    if (landmark) {
+      const real absolute_distance_meters = (landmark->coordinates()-coordinates_in_world).norm();
+      if (absolute_distance_meters < 0.1) {
+        std::cerr << "existing: " << landmark->coordinates().transpose() << std::endl;
+        std::cerr << "new: " << coordinates_in_world.transpose() << std::endl;
+//        coordinates_are_unique = false;
+      }
+    }
+    std::cerr << "accessed" << std::endl;
+  }
+
+  //ds if the estimated landmark coordinates are unique we create a new landmark
+//  if (coordinates_are_unique) {
+    landmark = new Landmark(framepoint_in_current_frame_, _parameters->landmark);
+    _landmarks.insert(std::make_pair(landmark->identifier(), landmark));
+//  }
+
   return landmark;
 }
 

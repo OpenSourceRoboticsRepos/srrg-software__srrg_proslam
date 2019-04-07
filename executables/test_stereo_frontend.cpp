@@ -149,7 +149,7 @@ int32_t main(int32_t argc_, char** argv_) {
                                           poses_left_camera_in_world[number_of_processed_images-1];
       }
 
-      LandmarkPointerSet lost_landmarks;
+      LandmarkPointerVector lost_landmarks;
       framepoint_generator->track(frame,
                                   frame_previous,
                                   camera_left_previous_in_current,

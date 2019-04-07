@@ -494,7 +494,8 @@ void PoseTrackerSE3::_updatePoints(WorldMap* context_, Frame* frame_) {
     const Count numberOfLandmarksTracked = frame_->localMap()->landmarksTracked().size();
     frame_->localMap()->landmarksTracked().reserve(numberOfLandmarksTracked+frame_->points().size());
   }
-  _number_of_active_landmarks = 0;
+  _number_of_active_landmarks   = 0;
+  Count number_of_new_landmarks = 0;
   for (FramePoint* point: frame_->points()) {
     point->setWorldCoordinates(robot_to_world*point->robotCoordinates());
 
@@ -515,8 +516,9 @@ void PoseTrackerSE3::_updatePoints(WorldMap* context_, Frame* frame_) {
       //ds create a landmark and associate it with the current framepoint
       landmark = context_->createLandmark(point);
       if (frame_->localMap()) {
-        frame_->localMap()->landmarksTracked().insert(landmark);
+        frame_->localMap()->landmarksTracked().emplace_back(landmark);
       }
+      ++number_of_new_landmarks;
     }
 
     //ds otherwise update the landmark with the framepoint measurement
@@ -533,12 +535,12 @@ void PoseTrackerSE3::_updatePoints(WorldMap* context_, Frame* frame_) {
     landmark->setIsCurrentlyTracked(true);
     context_->currentlyTrackedLandmarks().emplace_back(landmark);
   }
-  LOG_INFO(std::cerr << "PoseTracker3D::_updatePoints|landmarks tracked: " << _number_of_active_landmarks << std::endl)
+  LOG_INFO(std::cerr << "PoseTracker3D::_updatePoints|landmarks new: " << number_of_new_landmarks << std::endl)
 
   //ds add remaining lost points to untracked landmarks (populated in tracking and decimated in recovery)
   if (frame_->localMap()) {
-    frame_->localMap()->landmarksUntracked().insert(_lost_landmarks.begin(), _lost_landmarks.end());
-    LOG_INFO(std::cerr << "PoseTracker3D::_updatePoints|landmarks untracked: " << frame_->localMap()->landmarksUntracked().size() << std::endl)
+    frame_->localMap()->landmarksUntracked() = _lost_landmarks;
+    frame_->localMap()->update();
   }
 
   //ds update secondary points (landmark creation disabled)

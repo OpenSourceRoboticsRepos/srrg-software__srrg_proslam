@@ -266,7 +266,7 @@ void StereoFramePointGenerator::compute(Frame* frame_) {
 void StereoFramePointGenerator::track(Frame* frame_,
                                       Frame* frame_previous_,
                                       const TransformMatrix3D& camera_left_previous_in_current_,
-                                      LandmarkPointerSet& lost_points_,
+                                      LandmarkPointerVector& lost_points_,
                                       const bool track_by_appearance_) {
   if (!frame_ || !frame_previous_) {
     throw std::runtime_error("StereoFramePointGenerator::track|called with invalid frames");
@@ -412,14 +412,14 @@ void StereoFramePointGenerator::track(Frame* frame_,
         _feature_matcher_right.feature_lattice[feature_right->row][feature_right->col] = nullptr;
 
         if (point_previous->landmark()) {
-          frame_->localMap()->landmarksTracked().insert(point_previous->landmark());
+          frame_->localMap()->landmarksTracked().emplace_back(point_previous->landmark());
         }
       }
     }
 
     //ds if we couldn't track the point
     if (!point_previous->next() && point_previous->landmark()) {
-      lost_points_.insert(point_previous->landmark());
+      lost_points_.emplace_back(point_previous->landmark());
     }
   }
   framepoints.resize(number_of_tracked_points);
@@ -435,7 +435,7 @@ void StereoFramePointGenerator::track(Frame* frame_,
                       << "/" << framepoints_previous.size() << std::endl)
 }
 
-void StereoFramePointGenerator::recoverPoints(Frame* current_frame_, LandmarkPointerSet& lost_points_) const {
+void StereoFramePointGenerator::recoverPoints(Frame* current_frame_, LandmarkPointerVector& lost_points_) const {
 
   //ds precompute transforms
   const TransformMatrix3D world_to_camera_left  = current_frame_->worldToCameraLeft();

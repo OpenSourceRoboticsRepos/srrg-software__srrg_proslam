@@ -1,6 +1,7 @@
 #pragma once
 #include "landmark.h"
 #include "relocalization/closure.h"
+#include "srrg_kdtree/kd_tree.hpp"
 
 namespace proslam {
 
@@ -71,13 +72,23 @@ public:
   inline Closure::LandmarkStateMap& landmarks() {return _landmarks;}
   inline AppearanceVector& appearances() {return _appearances;}
   inline const AppearanceVector& appearances() const {return _appearances;}
+  inline Count size() {return _landmarks_tracked.size()+_landmarks_untracked.size();}
 
-  inline LandmarkPointerSet& landmarksTracked() {return _landmarks_tracked;}
-  inline LandmarkPointerSet& landmarksUntracked() {return _landmarks_untracked;}
+  //! @brief updates local map: tracked/untracked landmarks and coordinate database for geometric merges or identical landmarks
+  void update();
+
+  inline LandmarkPointerVector& landmarksTracked() {return _landmarks_tracked;}
+  inline LandmarkPointerVector& landmarksUntracked() {return _landmarks_untracked;}
+
+  //! @brief obtains closest in the local maps based on the provided query coordinates
+  Landmark* getClosestLandmark(const Vector3& coordinates_in_world_);
 
   //! @brief checks whether the current local map has reached a certain confidence threshold or if it is still actively tracked (incomplete)
   //! @return true if ready for full local map processing, false otherwise
   bool isComplete() {return false;}
+
+  //! @brief sparsifies the landmarks in the current landmark for a maximally homogeneous coverage of the geometric space
+  void sparsify() {/*TODO implement*/}
 
   //ds TODO purge this
   inline const Closure::ClosureConstraintVector& closures() const {return _closures;}
@@ -114,10 +125,13 @@ protected:
   Closure::ClosureConstraintVector _closures;
 
   //! @brief currently tracked landmarks
-  LandmarkPointerSet _landmarks_tracked;
+  LandmarkPointerVector _landmarks_tracked;
 
   //! @brief currently untracked landmarks
-  LandmarkPointerSet _landmarks_untracked;
+  LandmarkPointerVector _landmarks_untracked;
+
+  //! @brief database of contained landmark coordinates (state of last update) in this local map
+  std::unique_ptr<srrg_core::KDTree<real, 3>> _database_landmark_coordinates = nullptr;
 
   //ds grant access to local map producer
   friend WorldMap;

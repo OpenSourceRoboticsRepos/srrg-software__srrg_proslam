@@ -141,4 +141,51 @@ void LocalMap::setRobotToWorld(const TransformMatrix3D& robot_to_world_, const b
     }
   }
 }
+
+void LocalMap::update() {
+  LOG_INFO(std::cerr << "LocalMap::update|landmarks tracked: " << _landmarks_tracked.size() << std::endl)
+  LOG_INFO(std::cerr << "LocalMap::update|landmarks untracked: " << _landmarks_untracked.size() << std::endl)
+
+  //ds populate data vector for KD tree creation
+  srrg_core::KDTree<real, 3>::VectorTDVector landmark_coordinates;
+  landmark_coordinates.reserve(_landmarks_tracked.size()+_landmarks_untracked.size());
+  for (const Landmark* landmark: _landmarks_tracked) {
+    landmark_coordinates.emplace_back(landmark->coordinates());
+  }
+  for (const Landmark* landmark: _landmarks_untracked) {
+    landmark_coordinates.emplace_back(landmark->coordinates());
+  }
+  assert(landmark_coordinates.size() == _landmarks_tracked.size()+_landmarks_untracked.size());
+
+  //ds if there are no landmarks available
+  if (landmark_coordinates.empty()) {
+
+    //ds disable the database
+    _database_landmark_coordinates = nullptr;
+  } else {
+
+    //ds create new KD tree for the current landmark coordinates (TODO use c++14)
+    _database_landmark_coordinates = std::unique_ptr<srrg_core::KDTree<real, 3>>(new srrg_core::KDTree<real, 3>(landmark_coordinates, 0.1 /*leaf range*/));
+  }
+}
+
+Landmark* LocalMap::getClosestLandmark(const Vector3& coordinates_in_world_) {
+  if (!_database_landmark_coordinates) {
+    return nullptr;
+  }
+
+  srrg_core::KDTree<real, 3>::VectorTD query_point = coordinates_in_world_;
+  srrg_core::KDTree<real, 3>::VectorTD answer;
+  int index = 0;
+  const real approximate_distance = _database_landmark_coordinates->findNeighbor(answer, index, query_point, 0.5 /*maximum distance*/);
+  if (approximate_distance > 0) {
+    if (static_cast<LandmarkPointerVector::size_type>(index) < _landmarks_tracked.size()) {
+      return _landmarks_tracked[index];
+    } else {
+      return _landmarks_untracked[index-_landmarks_tracked.size()];
+    }
+  } else {
+    return nullptr;
+  }
+}
 }
