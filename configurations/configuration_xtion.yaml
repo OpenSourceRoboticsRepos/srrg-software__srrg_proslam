@@ -75,6 +75,7 @@ base_framepoint_generation:
   #feature density regularization
   enable_keypoint_binning: true
   bin_size_pixels:         10
+  maximum_distance_for_landmark_merge_meters: 1.0
 
 depth_framepoint_generation:
   

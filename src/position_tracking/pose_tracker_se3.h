@@ -63,6 +63,15 @@ protected:
   //ds updates existing or creates new landmarks for framepoints of the provided frame
   void _updatePoints(WorldMap* context_, Frame* frame_);
 
+  //ds update existing landmarks based on framepoint measurements, populates landmark candidates for framepoint tracks without landmarks
+  void _updateLandmarks(WorldMap* context_, Frame* frame_, FramePointPointerVector& landmark_candidates_);
+
+  //ds creates new landmarks for tracked framepoints (chains)
+  void _createLandmarks(WorldMap* context_, Frame* frame_, const FramePointPointerVector& landmark_candidates_);
+
+  //ds update temporary points (bad depth, monocular, etc.)
+  void _updateTemporaryPoints(Frame* frame_);
+
   //! @brief resets the pose estimate to a fallback estimate
   //! depending on the selected motion model and/or additinal sensors (e.g. odometry)
   void _fallbackEstimate(Frame* current_frame_,

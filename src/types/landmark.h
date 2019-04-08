@@ -84,6 +84,9 @@ public:
   //! @param[in] landmark_ the landmark to absorbed, landmark_ will be freed and its memory location will point to this
   void merge(Landmark* landmark_);
 
+  //! @brief returns currently active landmark parameters (per object)
+  inline const LandmarkParameters* parameters() {return _parameters;}
+
   //ds reset allocated object counter
   static void reset() {_instances = 0;}
 

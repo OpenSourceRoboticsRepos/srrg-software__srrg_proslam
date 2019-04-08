@@ -163,6 +163,9 @@ void Landmark::update(FramePoint* point_) {
     //ds update previous
     total_error_squared_previous = total_error_squared;
   }
+
+  //ds store optimized landmark position resulting from this framepoint measurement
+  _last_update->setCameraCoordinatesLeftLandmark(point_->frame()->worldToCameraLeft()*_world_coordinates);
 }
 
 void Landmark::merge(Landmark* landmark_) {

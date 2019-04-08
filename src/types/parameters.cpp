@@ -88,7 +88,6 @@ void LocalMapParameters::print() const {
 void WorldMapParameters::print() const {
   std::cerr << "WorldMapParameters::print|minimum_distance_traveled_for_local_map: " << minimum_distance_traveled_for_local_map << std::endl;
   std::cerr << "WorldMapParameters::print|minimum_degrees_rotated_for_local_map: " << minimum_radians_rotated_for_local_map << std::endl;
-  std::cerr << "WorldMapParameters::print|minimum_number_of_frames_for_local_map: " << minimum_number_of_frames_for_local_map << std::endl;
   landmark->print();
   local_map->print();
 }
@@ -309,7 +308,6 @@ void ParameterCollection::parseFromFile(const std::string& filename_) {
     //Types
     PARSE_PARAMETER(configuration, world_map, world_map_parameters, minimum_distance_traveled_for_local_map, real)
     PARSE_PARAMETER(configuration, world_map, world_map_parameters, minimum_radians_rotated_for_local_map, real)
-    PARSE_PARAMETER(configuration, world_map, world_map_parameters, minimum_number_of_frames_for_local_map, Count)
     PARSE_PARAMETER(configuration, landmark, world_map_parameters->landmark, maximum_error_squared_meters, real)
     PARSE_PARAMETER(configuration, local_map, world_map_parameters->local_map, minimum_number_of_landmarks, Count)
 
@@ -357,6 +355,7 @@ void ParameterCollection::parseFromFile(const std::string& filename_) {
     PARSE_PARAMETER(configuration, base_framepoint_generation, framepoint_generation_parameters, maximum_projection_tracking_distance_pixels, int32_t)
     PARSE_PARAMETER(configuration, base_framepoint_generation, framepoint_generation_parameters, enable_keypoint_binning, bool)
     PARSE_PARAMETER(configuration, base_framepoint_generation, framepoint_generation_parameters, bin_size_pixels, Count)
+    PARSE_PARAMETER(configuration, base_framepoint_generation, framepoint_generation_parameters, maximum_distance_for_landmark_merge_meters, real)
 
     //MotionEstimation (GENERIC)
     PARSE_PARAMETER(configuration, tracking, tracker_parameters, minimum_track_length_for_landmark_creation, Count)

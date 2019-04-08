@@ -47,6 +47,9 @@ protected:
   //! @brief currently displayed secondary image
   cv::Mat _current_image_secondary;
 
+  //! @brief draw landmark candidates
+  bool _draw_landmark_candidates = true;
+
   //! @brief saved images count (for stamp generation)
   Count _number_of_saved_images = 0;
 

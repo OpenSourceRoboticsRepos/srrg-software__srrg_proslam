@@ -40,7 +40,7 @@ local_map:
 world_map:
 
   #ds key frame generation properties
-  minimum_distance_traveled_for_local_map: 0.5
+  minimum_distance_traveled_for_local_map: 0.25
   minimum_radians_rotated_for_local_map:   0.5
 
 base_framepoint_generation:
@@ -57,7 +57,7 @@ base_framepoint_generation:
   number_of_detectors_horizontal:       2
 
   #point tracking thresholds
-  minimum_projection_tracking_distance_pixels: 5
+  minimum_projection_tracking_distance_pixels: 10
   maximum_projection_tracking_distance_pixels: 25
 
   #ds dynamic thresholds for descriptor tracking
@@ -72,6 +72,7 @@ base_framepoint_generation:
   #feature density regularization
   enable_keypoint_binning: true
   bin_size_pixels:         35
+  maximum_distance_for_landmark_merge_meters: 0.05
 
 depth_framepoint_generation:
   
@@ -109,11 +110,11 @@ tracking:
   #pose optimization: aligner unit configuration
   aligner->error_delta_for_convergence:  1e-5
   aligner->maximum_error_kernel:         9
-  aligner->damping:                      1
+  aligner->damping:                      1000
   aligner->maximum_number_of_iterations: 1000
   aligner->minimum_number_of_inliers:    0
   aligner->minimum_inlier_ratio:         0
-  aligner->enable_inverse_depth_as_information: false #we have perfect depth
+  aligner->enable_inverse_depth_as_information: true #we have perfect depth
 
 relocalization:
 

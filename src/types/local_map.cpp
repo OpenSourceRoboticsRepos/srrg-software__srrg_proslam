@@ -16,7 +16,6 @@ LocalMap::LocalMap(Frame* frame_, const LocalMapParameters* parameters_):_identi
   frame_->setLocalMap(this);
   _frames.push_back(frame_);
   _keyframe->setIsKeyframe(true);
-  std::cerr << "new unlinked local map:" << this << std::endl;
 }
 
 LocalMap::LocalMap(Frame* frame_,
@@ -28,7 +27,6 @@ LocalMap::LocalMap(Frame* frame_,
 
   //ds link the preceeding local map to this one
   _previous->setNext(this);
-  std::cerr << "new local map: " << this << " linked to: " << _previous << std::endl;
 
   //ds define local map position relative in the world based on the key frame
 //  const TransformMatrix3D& world_to_local_map = _keyframe->worldToRobot();
@@ -89,8 +87,8 @@ LocalMap::LocalMap(Frame* frame_,
   }
 
   //ds check for low item counts
-  if (_parameters->minimum_number_of_landmarks > landmarks_added.size()) {
-    LOG_WARNING(std::cerr << "LocalMap::LocalMap|creating local map with low landmark number: " << landmarks_added.size() << std::endl)
+  if (_parameters->minimum_number_of_landmarks > _previous->landmarksTracked().size()) {
+    LOG_WARNING(std::cerr << "LocalMap::LocalMap|creating local map with low landmark number: " << _previous->landmarksTracked().size() << std::endl)
   }
 }
 
@@ -142,9 +140,10 @@ void LocalMap::setRobotToWorld(const TransformMatrix3D& robot_to_world_, const b
   }
 }
 
-void LocalMap::update() {
-  LOG_INFO(std::cerr << "LocalMap::update|landmarks tracked: " << _landmarks_tracked.size() << std::endl)
-  LOG_INFO(std::cerr << "LocalMap::update|landmarks untracked: " << _landmarks_untracked.size() << std::endl)
+void LocalMap::update(const LandmarkPointerVector& landmarks_untracked_) {
+  _landmarks_untracked = std::move(landmarks_untracked_);
+  LOG_DEBUG(std::cerr << "LocalMap::update|landmarks tracked: " << _landmarks_tracked.size() << std::endl)
+  LOG_DEBUG(std::cerr << "LocalMap::update|landmarks untracked: " << _landmarks_untracked.size() << std::endl)
 
   //ds populate data vector for KD tree creation
   srrg_core::KDTree<real, 3>::VectorTDVector landmark_coordinates;
@@ -169,16 +168,17 @@ void LocalMap::update() {
   }
 }
 
-Landmark* LocalMap::getClosestLandmark(const Vector3& coordinates_in_world_) {
+Landmark* LocalMap::getClosestLandmark(const Vector3& coordinates_in_world_, const real& maximum_distance_meters_) {
   if (!_database_landmark_coordinates) {
     return nullptr;
   }
+  assert(_database_landmark_coordinates->sanityCheck());
 
-  srrg_core::KDTree<real, 3>::VectorTD query_point = coordinates_in_world_;
-  srrg_core::KDTree<real, 3>::VectorTD answer;
+  //ds query KD tree for closest landmark based on coordinates in world frame
+  Vector3 coordinates_in_world_NN;
   int index = 0;
-  const real approximate_distance = _database_landmark_coordinates->findNeighbor(answer, index, query_point, 0.5 /*maximum distance*/);
-  if (approximate_distance > 0) {
+  const real distance_meters = _database_landmark_coordinates->findNeighbor(coordinates_in_world_NN, index, coordinates_in_world_, maximum_distance_meters_);
+  if (distance_meters > 0) {
     if (static_cast<LandmarkPointerVector::size_type>(index) < _landmarks_tracked.size()) {
       return _landmarks_tracked[index];
     } else {

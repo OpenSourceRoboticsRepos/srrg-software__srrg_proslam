@@ -148,7 +148,6 @@ public:
   //! @brief local frame generation properties
   real minimum_distance_traveled_for_local_map = 0.5;
   real minimum_radians_rotated_for_local_map   = 0.5;
-  Count minimum_number_of_frames_for_local_map = 4;
 
   //! @brief landmark generation parameters
   LandmarkParameters* landmark;
@@ -199,6 +198,9 @@ public:
   //! @brief feature density regularization
   bool enable_keypoint_binning = true;
   Count bin_size_pixels        = 15;
+
+  //! @brief maximum absolute point distance in the world frame for spatial-only landmark merging
+  real maximum_distance_for_landmark_merge_meters = 0.05;
 };
 
 //! @class framepoint generation parameters for a stereo camera setup

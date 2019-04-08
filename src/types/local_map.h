@@ -75,13 +75,13 @@ public:
   inline Count size() {return _landmarks_tracked.size()+_landmarks_untracked.size();}
 
   //! @brief updates local map: tracked/untracked landmarks and coordinate database for geometric merges or identical landmarks
-  void update();
+  void update(const LandmarkPointerVector& landmarks_untracked_);
 
   inline LandmarkPointerVector& landmarksTracked() {return _landmarks_tracked;}
   inline LandmarkPointerVector& landmarksUntracked() {return _landmarks_untracked;}
 
   //! @brief obtains closest in the local maps based on the provided query coordinates
-  Landmark* getClosestLandmark(const Vector3& coordinates_in_world_);
+  Landmark* getClosestLandmark(const Vector3& coordinates_in_world_, const real& maximum_distance_meters_);
 
   //! @brief checks whether the current local map has reached a certain confidence threshold or if it is still actively tracked (incomplete)
   //! @return true if ready for full local map processing, false otherwise

@@ -101,7 +101,7 @@ void ImageViewer::_drawPoints() {
 
         //ds draw track length
         cv::putText(_current_image, std::to_string(point->trackLength()), point->keypointLeft().pt+cv::Point2f(5, 5), cv::FONT_HERSHEY_SCRIPT_SIMPLEX, 0.25, CV_COLOR_CODE_RED);
-      } else {
+      } else if (_draw_landmark_candidates) {
 
         //ds new point
         cv::circle(_current_image, point->keypointLeft().pt, 2, CV_COLOR_CODE_GREEN, -1);

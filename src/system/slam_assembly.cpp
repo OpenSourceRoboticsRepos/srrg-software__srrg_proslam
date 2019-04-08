@@ -124,18 +124,6 @@ void SLAMAssembly::loadCamerasFromMessageFile() {
     srrg_core::PinholeImageMessage* image_message = dynamic_cast<srrg_core::PinholeImageMessage*>(message);
     if (image_message) {
 
-      //ds fix orazio orientation TODO purify dataset calibration parameters
-      if (_parameters->command_line_parameters->dataset_file_name == "orazio_2016_run.txt") {
-        std::cerr << "applying orazio tilt correction" << std::endl;
-        Eigen::Isometry3f offset_corrected(image_message->offset());
-        offset_corrected.rotate(Eigen::AngleAxisf(0.3, Eigen::Vector3f::UnitX()));
-        image_message->setOffset(offset_corrected);
-        Eigen::Matrix3f camera_calibration_matrix_corrected(image_message->cameraMatrix());
-        camera_calibration_matrix_corrected *= 0.95;
-        camera_calibration_matrix_corrected(2, 2) = 1.0;
-        image_message->setCameraMatrix(camera_calibration_matrix_corrected);
-      }
-
       //ds check for the two set topics to set the camera objects
       if (_camera_left == nullptr && image_message->topic() == _parameters->command_line_parameters->topic_image_left) {
         _camera_left = new Camera(image_message);
