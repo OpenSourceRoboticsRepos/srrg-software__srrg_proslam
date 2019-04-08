@@ -31,6 +31,9 @@ public:
   //! @param[in] identifier_ the identifier of the landmark to remove
   void removeLandmark(const Identifier& identifier_);
 
+  //! @brief checks whether a new local map can be created (and the current one completed)
+  bool isLocalMapComplete();
+
   //ds attempts to create a new local map if the generation criteria are met (returns true if a local map was generated)
   LocalMap* createLocalMap(const bool& drop_framepoints_ = false);
 

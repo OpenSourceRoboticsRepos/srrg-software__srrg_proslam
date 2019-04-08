@@ -37,6 +37,9 @@ public:
   //! @brief clears all internal structures (prepares a fresh world map)
   void clear();
 
+  //! @brief adds a frame to the local map
+  void addFrame(Frame* frame_);
+
   //! @brief adds a loop closure constraint between this local map and a reference map
   //! @param[in] local_map_reference_ the corresponding reference local map
   //! @param[in] transform_query_to_reference_ the spatial relation between query and reference (from query to reference)
@@ -82,10 +85,6 @@ public:
 
   //! @brief obtains closest in the local maps based on the provided query coordinates
   Landmark* getClosestLandmark(const Vector3& coordinates_in_world_, const real& maximum_distance_meters_);
-
-  //! @brief checks whether the current local map has reached a certain confidence threshold or if it is still actively tracked (incomplete)
-  //! @return true if ready for full local map processing, false otherwise
-  bool isComplete() {return false;}
 
   //! @brief sparsifies the landmarks in the current landmark for a maximally homogeneous coverage of the geometric space
   void sparsify() {/*TODO implement*/}

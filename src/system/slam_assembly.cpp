@@ -502,78 +502,85 @@ void SLAMAssembly::process(const cv::Mat& intensity_image_left_,
     //ds set additional fields
     _world_map->currentFrame()->setTimestampImageLeftSeconds(timestamp_image_left_seconds_);
 
-    //ds if relocalization is not disabled
-    if (!_parameters->command_line_parameters->option_disable_relocalization) {
+    //ds if we have completed a local map and need to create a new one
+    if (_world_map->isLocalMapComplete() || !_world_map->previousFrame()) {
+
+      //ds if we have a (soon to be previous) local map available
+      if (_world_map->currentLocalMap()) {
+        assert(_world_map->currentFrame()->localMap() == _world_map->currentLocalMap());
+
+        //ds in case pose-landmark bundle-adjustment is enabled
+        if (_parameters->command_line_parameters->option_enable_bundle_adjustment) {
+          _graph_optimizer->optimize(_world_map->currentLocalMap());
+        }
+      }
+
+//        //ds localize in database (not yet optimizing the graph)
+//        _relocalizer->detectClosures(local_map);
+//        _relocalizer->registerClosures();
+//
+//        //ds check the closures
+//        if (_map_viewer) {_map_viewer->lock();}
+//        for(Closure* closure: _relocalizer->closures()) {
+//          if (closure->is_valid) {
+//            assert(local_map == closure->local_map_query);
+//
+//            //ds add loop closure constraint (merging corresponding landmarks)
+//            _world_map->addLoopClosure(local_map,
+//                                       closure->local_map_reference,
+//                                       closure->query_to_reference,
+//                                       closure->correspondences,
+//                                       closure->icp_inlier_ratio);
+//            if (_parameters->command_line_parameters->option_use_gui) {
+//              for (const Closure::Correspondence* match: closure->correspondences) {
+//                _world_map->landmarks().at(match->query->identifier())->setIsInLoopClosureQuery(true);
+//                _world_map->landmarks().at(match->reference->identifier())->setIsInLoopClosureReference(true);
+//              }
+//            }
+//          }
+//        }
+//
+//        //ds clear buffer (automatically purges invalidated closures)
+//        _relocalizer->clear();
+//
+//        //ds if bundle-adjustment is desired
+//        if (!_parameters->command_line_parameters->option_disable_bundle_adjustment) {
+//
+//          //ds add frame and its landmarks to the pose graph
+//          _graph_optimizer->addPoseWithFactors(_world_map->currentFrame());
+//
+//          //ds check if a periodic bundle adjustment is required
+//          if (_world_map->frames().size() % _parameters->graph_optimizer_parameters->number_of_frames_per_bundle_adjustment == 0) {
+//
+//            //ds optimize graph
+//            _graph_optimizer->optimizeFactorGraph(_world_map);
+//          }
+//        } else {
+//
+//          //ds just add the frame to the pose graph
+//          _graph_optimizer->addPose(local_map);
+//        }
+//
+//        //ds if we closed a local map
+//        if (_world_map->relocalized()) {
+//
+//          //ds perform a lightweight pose graph optimization with the loop closure constraints
+//          _graph_optimizer->optimizePoseGraph(_world_map);
+//
+//          //ds merge landmarks for the current local map and its closures
+//          _world_map->mergeLandmarks(local_map->closures());
+//        }
 
       //ds generate a new local map for the frame or retrieve the current active local map otherwise
       if (_map_viewer) {_map_viewer->lock();}
-      LocalMap* local_map = _world_map->createLocalMap(_parameters->command_line_parameters->option_drop_framepoints);
+      _world_map->createLocalMap(_parameters->command_line_parameters->option_drop_framepoints);
       if (_map_viewer) {_map_viewer->unlock();}
 
-      //ds if we successfully created a local map
-      if (local_map->isComplete()) {
-
-        //ds localize in database (not yet optimizing the graph)
-        _relocalizer->detectClosures(local_map);
-        _relocalizer->registerClosures();
-
-        //ds check the closures
-        if (_map_viewer) {_map_viewer->lock();}
-        for(Closure* closure: _relocalizer->closures()) {
-          if (closure->is_valid) {
-            assert(local_map == closure->local_map_query);
-
-            //ds add loop closure constraint (merging corresponding landmarks)
-            _world_map->addLoopClosure(local_map,
-                                       closure->local_map_reference,
-                                       closure->query_to_reference,
-                                       closure->correspondences,
-                                       closure->icp_inlier_ratio);
-            if (_parameters->command_line_parameters->option_use_gui) {
-              for (const Closure::Correspondence* match: closure->correspondences) {
-                _world_map->landmarks().at(match->query->identifier())->setIsInLoopClosureQuery(true);
-                _world_map->landmarks().at(match->reference->identifier())->setIsInLoopClosureReference(true);
-              }
-            }
-          }
-        }
-
-        //ds clear buffer (automatically purges invalidated closures)
-        _relocalizer->clear();
-
-        //ds if bundle-adjustment is desired
-        if (!_parameters->command_line_parameters->option_disable_bundle_adjustment) {
-
-          //ds add frame and its landmarks to the pose graph
-          _graph_optimizer->addPoseWithFactors(_world_map->currentFrame());
-
-          //ds check if a periodic bundle adjustment is required
-          if (_world_map->frames().size() % _parameters->graph_optimizer_parameters->number_of_frames_per_bundle_adjustment == 0) {
-
-            //ds optimize graph
-            _graph_optimizer->optimizeFactorGraph(_world_map);
-          }
-        } else {
-
-          //ds just add the frame to the pose graph
-          _graph_optimizer->addPose(local_map);
-        }
-
-        //ds if we closed a local map
-        if (_world_map->relocalized()) {
-
-          //ds perform a lightweight pose graph optimization with the loop closure constraints
-          _graph_optimizer->optimizePoseGraph(_world_map);
-
-          //ds merge landmarks for the current local map and its closures
-          _world_map->mergeLandmarks(local_map->closures());
-        }
-
-        //ds update viewer
-        if (_map_viewer) {
-          _map_viewer->update(_world_map->currentlyTrackedLandmarks());
-          _map_viewer->unlock();
-        }
+      //ds update viewer
+      if (_map_viewer) {
+        _map_viewer->lock();
+        _map_viewer->update(_world_map->currentlyTrackedLandmarks());
+        _map_viewer->unlock();
       }
     } else if (_parameters->command_line_parameters->option_drop_framepoints) {
 

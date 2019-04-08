@@ -64,7 +64,7 @@ void CommandLineParameters::print() const {
   std::cerr << "-drop-framepoints (-df)            " << option_drop_framepoints << std::endl;
   std::cerr << "-equalize-histogram (-eh)          " << option_equalize_histogram << std::endl;
   std::cerr << "-recover-landmarks (-rl)           " << option_recover_landmarks << std::endl;
-  std::cerr << "-disable-bundle-adjustment (-dba)  " << option_disable_bundle_adjustment << std::endl;
+  std::cerr << "-disable-bundle-adjustment (-dba)  " << option_enable_bundle_adjustment << std::endl;
   if (dataset_file_name.length() > 0) {
   std::cerr << "-dataset                          '" << dataset_file_name  << "'" << std::endl;
   }
@@ -302,7 +302,7 @@ void ParameterCollection::parseFromFile(const std::string& filename_) {
     PARSE_PARAMETER(configuration, command_line, command_line_parameters, option_drop_framepoints, bool)
     PARSE_PARAMETER(configuration, command_line, command_line_parameters, option_equalize_histogram, bool)
     PARSE_PARAMETER(configuration, command_line, command_line_parameters, option_recover_landmarks, bool)
-    PARSE_PARAMETER(configuration, command_line, command_line_parameters, option_disable_bundle_adjustment, bool)
+    PARSE_PARAMETER(configuration, command_line, command_line_parameters, option_enable_bundle_adjustment, bool)
     PARSE_PARAMETER(configuration, command_line, command_line_parameters, maximum_time_interval_seconds, real)
 
     //Types

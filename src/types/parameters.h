@@ -49,14 +49,14 @@ public:
   std::string configuration_file_name = "";
 
   //! @brief options
-  bool option_use_gui                   = false;
-  bool option_disable_relocalization    = false;
-  bool option_show_top_viewer           = false;
-  bool option_drop_framepoints          = false;
-  bool option_equalize_histogram        = false;
-  bool option_recover_landmarks         = true;
-  bool option_disable_bundle_adjustment = true;
-  bool option_save_pose_graph           = false;
+  bool option_use_gui                  = false;
+  bool option_disable_relocalization   = false;
+  bool option_show_top_viewer          = false;
+  bool option_drop_framepoints         = false;
+  bool option_equalize_histogram       = false;
+  bool option_recover_landmarks        = true;
+  bool option_enable_bundle_adjustment = true;
+  bool option_save_pose_graph          = false;
 
   //! @brief sensor data synchronization interval size
   real maximum_time_interval_seconds = 0.001;

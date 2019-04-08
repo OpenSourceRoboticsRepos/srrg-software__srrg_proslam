@@ -33,45 +33,45 @@ void GraphOptimizer::configure() {
   //ds allocate an optimizable graph - depending on chosen parameters
   if (_parameters->optimization_algorithm == "GAUSS_NEWTON" &&
       _parameters->linear_solver_type == "CHOLMOD" &&
-      !_parameters->enable_full_bundle_adjustment) {
+      _parameters->enable_full_bundle_adjustment) {
     ALLOCATE_SOLVER(OptimizerGaussNewton, LinearSolverCholmod6x3, BlockSolver6x3)
   }
   else if (_parameters->optimization_algorithm == "GAUSS_NEWTON" &&
-      _parameters->linear_solver_type == "CSPARSE" &&
-      !_parameters->enable_full_bundle_adjustment) {
+           _parameters->linear_solver_type == "CSPARSE" &&
+           _parameters->enable_full_bundle_adjustment) {
     ALLOCATE_SOLVER(OptimizerGaussNewton, LinearSolverCSparse6x3, BlockSolver6x3)
   }
 
   else if (_parameters->optimization_algorithm == "GAUSS_NEWTON" &&
-      _parameters->linear_solver_type == "CHOLMOD" &&
-      _parameters->enable_full_bundle_adjustment) {
+           _parameters->linear_solver_type == "CHOLMOD" &&
+           !_parameters->enable_full_bundle_adjustment) {
     ALLOCATE_SOLVER(OptimizerGaussNewton, LinearSolverCholmodVariable, BlockSolverVariable)
   }
   else if (_parameters->optimization_algorithm == "GAUSS_NEWTON" &&
-      _parameters->linear_solver_type == "CSPARSE" &&
-      _parameters->enable_full_bundle_adjustment) {
+           _parameters->linear_solver_type == "CSPARSE" &&
+           !_parameters->enable_full_bundle_adjustment) {
     ALLOCATE_SOLVER(OptimizerGaussNewton, LinearSolverCSparseVariable, BlockSolverVariable)
   }
 
   else if (_parameters->optimization_algorithm == "LEVENBERG" &&
-      _parameters->linear_solver_type == "CHOLMOD" &&
-      !_parameters->enable_full_bundle_adjustment) {
+           _parameters->linear_solver_type == "CHOLMOD" &&
+           _parameters->enable_full_bundle_adjustment) {
     ALLOCATE_SOLVER(OptimizerLevenberg, LinearSolverCholmod6x3, BlockSolver6x3)
   }
   else if (_parameters->optimization_algorithm == "LEVENBERG" &&
-      _parameters->linear_solver_type == "CSPARSE" &&
-      !_parameters->enable_full_bundle_adjustment) {
+           _parameters->linear_solver_type == "CSPARSE" &&
+           _parameters->enable_full_bundle_adjustment) {
     ALLOCATE_SOLVER(OptimizerLevenberg, LinearSolverCSparse6x3, BlockSolver6x3)
   }
 
   else if (_parameters->optimization_algorithm == "LEVENBERG" &&
-      _parameters->linear_solver_type == "CHOLMOD" &&
-      _parameters->enable_full_bundle_adjustment) {
+           _parameters->linear_solver_type == "CHOLMOD" &&
+           !_parameters->enable_full_bundle_adjustment) {
     ALLOCATE_SOLVER(OptimizerLevenberg, LinearSolverCholmodVariable, BlockSolverVariable)
   }
   else if (_parameters->optimization_algorithm == "LEVENBERG" &&
-      _parameters->linear_solver_type == "CSPARSE" &&
-      _parameters->enable_full_bundle_adjustment) {
+           _parameters->linear_solver_type == "CSPARSE" &&
+           !_parameters->enable_full_bundle_adjustment) {
     ALLOCATE_SOLVER(OptimizerLevenberg, LinearSolverCSparseVariable, BlockSolverVariable)
   }
 
@@ -435,6 +435,73 @@ void GraphOptimizer::optimizeFactorGraph(WorldMap* world_map_) {
   _vertex_local_map_last_added = 0;
   _frames_in_pose_graph.clear();
   _landmarks_in_pose_graph.clear();
+  CHRONOMETER_STOP(optimization)
+}
+
+void GraphOptimizer::optimize(LocalMap* local_map_) {
+  CHRONOMETER_START(optimization)
+  _optimizer->clear();
+
+  //ds add all frames from the local map to the graph
+  g2o::VertexSE3* vertex_frame_previous = nullptr;
+  std::unordered_map<const Frame*, g2o::VertexSE3*> frame_to_vertex;
+  for (const Frame* frame: local_map_->frames()) {
+
+    //ds get the frames pose to g2o representation
+    g2o::VertexSE3* vertex_frame_current = new g2o::VertexSE3();
+    vertex_frame_current->setId(frame->identifier());
+    vertex_frame_current->setEstimate(frame->robotToWorld().cast<double>());
+    _optimizer->addVertex(vertex_frame_current);
+
+    //ds if its the first frame to be added
+    if (!vertex_frame_previous) {
+
+      //ds fix the initial vertex - no measurement to add
+      vertex_frame_current->setFixed(true);
+    } else {
+
+      //ds we can connect it to the preceeding frame by adding the odometry measurement
+      _setPoseEdge(_optimizer,
+                  vertex_frame_current,
+                  vertex_frame_previous,
+                  frame->previous()->worldToRobot()*frame->robotToWorld(),
+                  _parameters->base_information_frame);
+    }
+
+    //ds bookkeeping for landmark addition with a single lookup
+    frame_to_vertex.insert(std::make_pair(frame, vertex_frame_current));
+
+    //ds move to the next frame
+    vertex_frame_previous = vertex_frame_current;
+  }
+  assert(local_map_->frames().size() == frame_to_vertex.size());
+
+  //ds add all landmarks from the local map to the graph
+  std::cerr << "adding landmarks: " << local_map_->landmarksTracked().size() << std::endl;
+  for (const Landmark* landmark: local_map_->landmarksTracked()) {
+
+    //ds allocate a new point vertex and add it to the graph
+    g2o::VertexPointXYZ* vertex_landmark = new g2o::VertexPointXYZ();
+    vertex_landmark->setEstimate(landmark->coordinates().cast<double>());
+    vertex_landmark->setId(landmark->identifier()+_parameters->identifier_space);
+    _optimizer->addVertex(vertex_landmark);
+
+    //ds add framepoint coordinates in each camera frame as measurement for the landmark
+    const FramePoint* framepoint = landmark->origin();
+    while (framepoint) {
+      _setPointEdge(_optimizer,
+                    frame_to_vertex[framepoint->frame()],
+                    vertex_landmark,
+                    framepoint->robotCoordinates(),
+                    1/framepoint->depthMeters());
+      framepoint = framepoint->next();
+    }
+  }
+  std::cerr << BAR << std::endl;
+
+  //ds save current graph to file
+  const std::string file_name = "factor_graph_local_map-"+std::to_string(local_map_->identifier())+".g2o";
+  _optimizer->save(file_name.c_str());
   CHRONOMETER_STOP(optimization)
 }
 

@@ -105,6 +105,11 @@ void LocalMap::clear() {
   _landmarks_untracked.clear();
 }
 
+void LocalMap::addFrame(Frame* frame_) {
+  frame_->setLocalMap(this);
+  _frames.push_back(frame_);
+}
+
 void LocalMap::replace(Landmark* landmark_old_, Landmark* landmark_new_) {
 
   //ds remove the old landmark from the local map and check for failure

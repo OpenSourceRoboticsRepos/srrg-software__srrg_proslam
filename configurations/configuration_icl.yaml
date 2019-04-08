@@ -18,7 +18,7 @@ command_line:
   option_drop_framepoints:          false
   option_equalize_histogram:        false
   option_recover_landmarks:         true
-  option_disable_bundle_adjustment: true
+  option_enable_bundle_adjustment:  true
   option_save_pose_graph:           false
   
   #topic synchronization
@@ -40,7 +40,7 @@ local_map:
 world_map:
 
   #ds key frame generation properties
-  minimum_distance_traveled_for_local_map: 0.25
+  minimum_distance_traveled_for_local_map: 0.5
   minimum_radians_rotated_for_local_map:   0.5
 
 base_framepoint_generation:

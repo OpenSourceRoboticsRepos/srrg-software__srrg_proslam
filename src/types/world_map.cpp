@@ -89,6 +89,34 @@ void WorldMap::removeLandmark(const Identifier& identifier_) {
   }
 }
 
+bool WorldMap::isLocalMapComplete() {
+  assert(_current_frame);
+
+  //ds if no previous frame is available, local maps are always terminated and a new one is created
+  if (!_previous_frame) {
+    return true;
+  }
+  assert(_current_local_map);
+
+  //ds compute relative distance to previous frame
+  const TransformMatrix3D robot_pose_last_to_current = _previous_frame->worldToRobot()*_current_frame->robotToWorld();
+  _distance_traveled_window += robot_pose_last_to_current.translation().norm();
+  _radians_rotated_window   += getEulerAnglesNormalizedRadians(robot_pose_last_to_current.linear());
+
+  //ds if translation is sufficient for generation of a new local map
+  if (_radians_rotated_window > _parameters->minimum_radians_rotated_for_local_map    ||
+      _distance_traveled_window > _parameters->minimum_distance_traveled_for_local_map) {
+
+    //ds signal new local map creation
+    return true;
+  } else {
+
+    //ds add the frame to the current local map
+    _current_local_map->addFrame(_current_frame);
+    return false;
+  }
+}
+
 LocalMap* WorldMap::createLocalMap(const bool& drop_framepoints_) {
   assert(_current_frame);
   _relocalized = false;
@@ -101,19 +129,6 @@ LocalMap* WorldMap::createLocalMap(const bool& drop_framepoints_) {
     _current_local_map = new LocalMap(_current_frame, _parameters->local_map);
     _local_maps.push_back(_current_local_map);
     _root_local_map = _current_local_map;
-    return _current_local_map;
-  }
-
-  //ds update distance traveled and last pose
-  const TransformMatrix3D robot_pose_last_to_current = _previous_frame->worldToRobot()*_current_frame->robotToWorld();
-  _distance_traveled_window += robot_pose_last_to_current.translation().norm();
-  _radians_rotated_window   += getEulerAnglesNormalizedRadians(robot_pose_last_to_current.linear());
-
-  //ds if translation is insufficient for generation of a new local map
-  if (_radians_rotated_window   < _parameters->minimum_radians_rotated_for_local_map  &&
-      _distance_traveled_window < _parameters->minimum_distance_traveled_for_local_map) {
-
-    //ds no new local map generated, return the currently active
     return _current_local_map;
   }
 

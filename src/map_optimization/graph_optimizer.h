@@ -73,6 +73,9 @@ public:
   //! @param[in] world_map_ map in which the optimization takes place
   void optimizeFactorGraph(WorldMap* world_map_);
 
+  //! @brief optimizes a local map (bundle adjustment)
+  void optimize(LocalMap* local_map_);
+
 //ds getters/setters
 public:
 
