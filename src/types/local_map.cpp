@@ -130,6 +130,23 @@ void LocalMap::replace(Landmark* landmark_old_, Landmark* landmark_new_) {
   }
 }
 
+void LocalMap::removeLandmarksUntracked(const std::unordered_set<Index> indices_landmarks_) {
+  assert(indices_landmarks_.size() <= _landmarks_untracked.size());
+
+  //ds reassign landmarks incrementally to buffer while skipping the ones to remove
+  Count number_of_landmarks_to_keep = 0;
+  for (Index i = 0; i < _landmarks_untracked.size(); ++i) {
+    if (indices_landmarks_.count(i) == 0) {
+      _landmarks_untracked[number_of_landmarks_to_keep] = _landmarks_untracked[i];
+      ++number_of_landmarks_to_keep;
+    }
+  }
+
+  //ds shrink untracked buffer to the remaining number of landmarks
+  assert(number_of_landmarks_to_keep == _landmarks_untracked.size()-indices_landmarks_.size());
+  _landmarks_untracked.resize(number_of_landmarks_to_keep);
+}
+
 void LocalMap::setRobotToWorld(const TransformMatrix3D& robot_to_world_, const bool update_landmark_world_coordinates_) {
 
   //ds update frame poses for all contained frames
@@ -173,7 +190,9 @@ void LocalMap::update(const LandmarkPointerVector& landmarks_untracked_) {
   }
 }
 
-Landmark* LocalMap::getClosestLandmark(const Vector3& coordinates_in_world_, const real& maximum_distance_meters_) {
+Landmark* LocalMap::getClosestLandmark(const Vector3& coordinates_in_world_,
+                                       const real& maximum_distance_meters_,
+                                       Index& index_landmark_) {
   if (!_database_landmark_coordinates) {
     return nullptr;
   }
@@ -185,9 +204,11 @@ Landmark* LocalMap::getClosestLandmark(const Vector3& coordinates_in_world_, con
   const real distance_meters = _database_landmark_coordinates->findNeighbor(coordinates_in_world_NN, index, coordinates_in_world_, maximum_distance_meters_);
   if (distance_meters > 0) {
     if (static_cast<LandmarkPointerVector::size_type>(index) < _landmarks_tracked.size()) {
-      return _landmarks_tracked[index];
+      index_landmark_ = index;
+      return _landmarks_tracked[index_landmark_];
     } else {
-      return _landmarks_untracked[index-_landmarks_tracked.size()];
+      index_landmark_ = index-_landmarks_tracked.size();
+      return _landmarks_untracked[index_landmark_];
     }
   } else {
     return nullptr;

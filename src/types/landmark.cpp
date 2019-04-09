@@ -65,13 +65,15 @@ void Landmark::replace(const HBSTMatchable* matchable_old_, HBSTMatchable* match
 }
 
 void Landmark::update(FramePoint* point_) {
+  assert(point_);
   assert(_origin);
   assert(_last_update);
-  assert(point_->origin() == _origin);
   assert(_last_update->origin() == _origin);
-  assert(point_->previous() == _last_update);
+
+  //ds update last update
   _last_update = point_;
   _last_update->setLandmark(this);
+  assert(_last_update->origin() == _origin);
 
   //ds update appearance history (left descriptors only)
   _descriptors.push_back(_last_update->descriptorLeft());
@@ -165,7 +167,7 @@ void Landmark::update(FramePoint* point_) {
   }
 
   //ds store optimized landmark position resulting from this framepoint measurement
-  _last_update->setCameraCoordinatesLeftLandmark(point_->frame()->worldToCameraLeft()*_world_coordinates);
+  _last_update->setCameraCoordinatesLeftLandmark(_last_update->frame()->worldToCameraLeft()*_world_coordinates);
 }
 
 void Landmark::merge(Landmark* landmark_) {

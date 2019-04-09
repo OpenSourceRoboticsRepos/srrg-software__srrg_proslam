@@ -484,7 +484,6 @@ void PoseTrackerSE3::_updatePoints(WorldMap* context_, Frame* frame_) {
 
   //ds first we will update the existing landmarks, at the same time potential new landmarks are memorized
   FramePointPointerVector landmark_candidates;
-  landmark_candidates.reserve(frame_->points().size());
   _updateLandmarks(context_, frame_, landmark_candidates);
 
   //ds create new landmarks, checking for spatially close landmarks in the map
@@ -511,6 +510,7 @@ void PoseTrackerSE3::_updateLandmarks(WorldMap* context_, Frame* frame_, FramePo
   }
 
   //ds process each tracked framepoint (untracked ones are purged at this point)
+  landmark_candidates_.reserve(frame_->points().size());
   for (FramePoint* point: frame_->points()) {
     point->setWorldCoordinates(robot_to_world*point->robotCoordinates());
 
@@ -521,10 +521,10 @@ void PoseTrackerSE3::_updateLandmarks(WorldMap* context_, Frame* frame_, FramePo
     }
     assert(point->previous());
 
-    //ds check if the point is linked to a landmark (we can have holes in the framepoint chain for low confidence)
+    //ds check if the point is currently linked to a landmark (we can have holes in the framepoint chain for low confidence)
     Landmark* landmark = point->origin()->landmark();
 
-    //ds if there's no landmark yet
+    //ds if there's no landmark
     if (!landmark) {
 
       //ds bookkeep framepoint for delayed landmark generation
@@ -550,13 +550,15 @@ void PoseTrackerSE3::_createLandmarks(WorldMap* context_,
                                       Frame* frame_,
                                       const FramePointPointerVector& landmark_candidates_) {
   Count number_of_landmarks_new = 0;
-  Count number_of_landmarks_merged = 0;
+  std::unordered_set<Index> indices_landmarks_to_remove;
   for (FramePoint* framepoint: landmark_candidates_) {
     assert(!framepoint->landmark());
-    Landmark* landmark = nullptr;
+    Landmark* landmark   = nullptr;
+    Index index_landmark = 0;
 
     //ds if the current framepoints are connected to a local map
     if (frame_->localMap()) {
+      indices_landmarks_to_remove.reserve(frame_->localMap()->landmarksUntracked().size());
 
       //ds obtain world coordinates for landmark initialization
       Vector3 coordinates_in_world(Vector3::Zero());
@@ -568,11 +570,15 @@ void PoseTrackerSE3::_createLandmarks(WorldMap* context_,
       coordinates_in_world /= (framepoint->trackLength()+1);
 
       //ds retrieve closest landmark to this candidate in the current active local map (if any)
-      landmark = frame_->localMap()->getClosestLandmark(coordinates_in_world, _framepoint_generator->parameters()->maximum_distance_for_landmark_merge_meters);
+      landmark = frame_->localMap()->getClosestLandmark(coordinates_in_world,
+                                                        _framepoint_generator->parameters()->maximum_distance_for_landmark_merge_meters,
+                                                        index_landmark);
     }
 
     //ds if a landmark with similar position could be found
     if (landmark) {
+      assert(framepoint->origin() != landmark->origin());
+      assert(framepoint->origin() != framepoint);
 
       //ds if the close landmark has been updated already by a different framepoint in this frame
       if (landmark->isCurrentlyTracked()) {
@@ -582,14 +588,54 @@ void PoseTrackerSE3::_createLandmarks(WorldMap* context_,
       }
       assert(landmark->lastUpdate()->frame() != frame_);
 
-      //ds add the framepoint chain as new measurements to the close landmark instead of creating a duplicate
-      FramePoint* iterator = framepoint->origin();
-      while (iterator) {
-        assert(iterator->frame()->identifier() <= frame_->identifier());
-        landmark->update(iterator);
-        iterator = iterator->next();
+      //ds we have to remove the landmark from the untracked set (after all have been updated)
+      indices_landmarks_to_remove.insert(index_landmark);
+
+      //ds in case the landmark has no overlapping framepoint history
+      if (landmark->lastUpdate()->frame()->identifier() < framepoint->origin()->frame()->identifier()) {
+
+        //ds we can add the complete new framepoint chain starting from its origin
+        FramePoint* origin_before_merge = framepoint->origin();
+        assert(origin_before_merge != landmark->lastUpdate()->origin());
+
+        //ds connect new framepoints to landmarks last update
+        framepoint->origin()->setPrevious(landmark->lastUpdate());
+        assert(framepoint->origin()->origin() == landmark->origin());
+
+        //ds add the framepoint chain as new measurements to the close landmark instead of creating a duplicate
+        FramePoint* iterator = origin_before_merge;
+        while (iterator) {
+          assert(iterator->frame()->identifier() <= frame_->identifier());
+          iterator->setOrigin(landmark->origin());
+          landmark->update(iterator);
+          iterator = iterator->next();
+        }
+      } else {
+        assert(framepoint->frame()->identifier() > landmark->lastUpdate()->frame()->identifier());
+
+        //ds we link as many framepoint as we can until they overlap (we definitely cannot add the origin)
+        FramePoint* iterator = framepoint;
+        while (iterator->frame()->identifier()-1 > landmark->lastUpdate()->frame()->identifier()) {
+          iterator = iterator->previous();
+          assert(iterator);
+        }
+
+        //ds disconnect earliest framepoint to add from its previous chain (otherwise it might get freed when it's old origin gets deleted)
+        assert(iterator->previous());
+        iterator->previous()->setNext(nullptr);
+
+        //ds connect earliest framepoint to add to the origin of the landmarks chain
+        iterator->setPrevious(landmark->lastUpdate());
+        assert(iterator->origin() == landmark->origin());
+
+        //ds add framepoints to landmark as updates
+        while (iterator) {
+          assert(iterator->frame()->identifier() <= frame_->identifier());
+          iterator->setOrigin(landmark->origin());
+          landmark->update(iterator);
+          iterator = iterator->next();
+        }
       }
-      ++number_of_landmarks_merged;
     } else {
 
       //ds create a new landmark and associate it with the current framepoint
@@ -605,8 +651,15 @@ void PoseTrackerSE3::_createLandmarks(WorldMap* context_,
     assert(landmark->lastUpdate()->frame() == frame_);
     context_->currentlyTrackedLandmarks().emplace_back(landmark);
   }
-  LOG_DEBUG(std::cerr << "PoseTracker3D::_createLandmarks|landmarks merged (spatial vicinity): " << number_of_landmarks_merged << "/" << landmark_candidates_.size() << std::endl)
-  LOG_DEBUG(std::cerr << "PoseTracker3D::_createLandmarks|landmarks new: " << number_of_landmarks_new << "/" << landmark_candidates_.size() << std::endl)
+  LOG_DEBUG(std::cerr << "PoseTracker3D::_createLandmarks|landmarks merged (spatial vicinity): "
+                      << indices_landmarks_to_remove.size() << "/" << landmark_candidates_.size() << std::endl)
+  LOG_DEBUG(std::cerr << "PoseTracker3D::_createLandmarks|landmarks new: "
+                      << number_of_landmarks_new << "/" << landmark_candidates_.size() << std::endl)
+
+  //ds remove recovered landmarks by merging from untracked list
+  if (frame_->localMap()) {
+    frame_->localMap()->removeLandmarksUntracked(indices_landmarks_to_remove);
+  }
 }
 
 void PoseTrackerSE3::_updateTemporaryPoints(Frame* frame_) {

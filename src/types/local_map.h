@@ -55,6 +55,10 @@ public:
   //! @param[in] landmark_new_ landmark to replace the currently present landmark_old_ in this local map
   void replace(Landmark* landmark_old_, Landmark* landmark_new_);
 
+  //! @brief removes a set of landmarks by indices from the untracked landmarks
+  //! @param[in] indices_landmarks_ indices of landmarks to remove
+  void removeLandmarksUntracked(const std::unordered_set<Index> indices_landmarks_);
+
 //ds getters/setters
 public:
 
@@ -84,7 +88,9 @@ public:
   inline LandmarkPointerVector& landmarksUntracked() {return _landmarks_untracked;}
 
   //! @brief obtains closest in the local maps based on the provided query coordinates
-  Landmark* getClosestLandmark(const Vector3& coordinates_in_world_, const real& maximum_distance_meters_);
+  Landmark* getClosestLandmark(const Vector3& coordinates_in_world_,
+                               const real& maximum_distance_meters_,
+                               Index& index_landmark_);
 
   //! @brief sparsifies the landmarks in the current landmark for a maximally homogeneous coverage of the geometric space
   void sparsify() {/*TODO implement*/}

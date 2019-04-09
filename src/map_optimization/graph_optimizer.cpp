@@ -477,7 +477,6 @@ void GraphOptimizer::optimize(LocalMap* local_map_) {
   assert(local_map_->frames().size() == frame_to_vertex.size());
 
   //ds add all landmarks from the local map to the graph
-  std::cerr << "adding landmarks: " << local_map_->landmarksTracked().size() << std::endl;
   for (const Landmark* landmark: local_map_->landmarksTracked()) {
 
     //ds allocate a new point vertex and add it to the graph
@@ -497,11 +496,22 @@ void GraphOptimizer::optimize(LocalMap* local_map_) {
       framepoint = framepoint->next();
     }
   }
-  std::cerr << BAR << std::endl;
 
-  //ds save current graph to file
-  const std::string file_name = "factor_graph_local_map-"+std::to_string(local_map_->identifier())+".g2o";
-  _optimizer->save(file_name.c_str());
+  //ds optimize graph
+  _optimizer->initializeOptimization();
+  _optimizer->optimize(10);
+
+  //ds back propagate solution to frames and landmarks
+  for (Frame* frame: local_map_->frames()) {
+    g2o::VertexSE3* vertex_frame = dynamic_cast<g2o::VertexSE3*>(_optimizer->vertex(frame->identifier()));
+    assert(vertex_frame);
+    frame->setRobotToWorld(vertex_frame->estimate().cast<real>());
+  }
+  for (Landmark* landmark: local_map_->landmarksTracked()) {
+    g2o::VertexPointXYZ* vertex_landmark = dynamic_cast<g2o::VertexPointXYZ*>(_optimizer->vertex(landmark->identifier()+_parameters->identifier_space));
+    assert(vertex_landmark);
+    landmark->setCoordinates(vertex_landmark->estimate().cast<real>());
+  }
   CHRONOMETER_STOP(optimization)
 }
 

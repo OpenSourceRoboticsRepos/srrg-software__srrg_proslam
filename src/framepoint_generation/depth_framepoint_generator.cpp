@@ -437,7 +437,6 @@ void DepthFramePointGenerator::recoverPoints(Frame* current_frame_, LandmarkPoin
   current_frame_->points().resize(number_of_tracked_points+lost_landmarks_.size());
   current_frame_->localMap()->landmarksTracked().reserve(current_frame_->points().size());
   for (Landmark* landmark: lost_landmarks_) {
-    assert(landmark->lastUpdate()->frame() == current_frame_->previous());
 
     //ds increase count for recovery attempts which terminates recovery if a threshold is reached
     landmark->incrementNumberOfRecoveries();
