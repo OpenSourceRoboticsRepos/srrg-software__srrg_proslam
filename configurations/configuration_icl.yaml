@@ -51,10 +51,10 @@ base_framepoint_generation:
   #ds dynamic thresholds for feature detection
   target_number_of_keypoints_tolerance: 0.1
   detector_threshold_maximum_change:    1.0
-  detector_threshold_minimum:           0
+  detector_threshold_minimum:           5
   detector_threshold_maximum:           10
-  number_of_detectors_vertical:         3
-  number_of_detectors_horizontal:       3
+  number_of_detectors_vertical:         2
+  number_of_detectors_horizontal:       2
 
   #point tracking thresholds
   minimum_projection_tracking_distance_pixels: 10

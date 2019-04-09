@@ -250,9 +250,10 @@ void WorldMap::breakTrack(Frame* frame_) {
   frame_->breakTrack();
 
   //ds purge previous and set new root - this will trigger a new start
-  _previous_frame = 0;
-  _root_frame     = frame_;
-  _root_local_map = 0;
+  _previous_frame    = nullptr;
+  _root_frame        = frame_;
+  _root_local_map    = nullptr;
+  _current_local_map = nullptr;
 
   //ds reset current head
   _currently_tracked_landmarks.clear();

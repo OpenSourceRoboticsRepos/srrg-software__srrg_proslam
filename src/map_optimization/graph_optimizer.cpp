@@ -520,7 +520,7 @@ void GraphOptimizer::optimize(LocalMap* local_map_) {
 
   LOG_INFO(std::cerr << "GraphOptimizer::optimize|bundle-adjusted local map: "
                      << local_map_->identifier() << "/" << _local_maps_in_graph.size()
-                     << "( landmarks: " << landmarks.size() << ")" << std::endl)
+                     << " (landmarks: " << landmarks.size() << ")" << std::endl)
   ++_number_of_optimizations;
   CHRONOMETER_STOP(optimization)
 }
