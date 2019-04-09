@@ -75,6 +75,7 @@ public:
   inline const TransformMatrix3D& robotToWorld() const {return _robot_to_world;}
   void setRobotToWorld(const TransformMatrix3D& robot_to_world_, const bool update_local_map_ = false);
   inline const TransformMatrix3D& worldToRobot() const {return _world_to_robot;}
+  void setCameraLeftToWorld(const TransformMatrix3D& camera_left_to_world_) {setRobotToWorld(camera_left_to_world_*_camera_left->robotToCamera());}
   inline const TransformMatrix3D& cameraLeftToWorld() const {return _camera_left_to_world;}
   inline const TransformMatrix3D& worldToCameraLeft() const {return _world_to_camera_left;}
 

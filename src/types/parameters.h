@@ -348,8 +348,11 @@ public:
   //! @brief determines window size for bundle adjustment
   Count number_of_frames_per_bundle_adjustment = 100;
 
-  //! @brief base frame weight in pose graph (assuming 1 for landmarks)
+  //! @brief base frame weight in factor graph
   real base_information_frame = 1e5;
+
+  //! @brief base landmark weight in factor graph
+  real base_information_landmark = 1;
 
   //! @brief free translation for pose to pose measurements
   bool free_translation_for_poses = true;

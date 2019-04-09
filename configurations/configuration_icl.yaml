@@ -18,7 +18,7 @@ command_line:
   option_drop_framepoints:          false
   option_equalize_histogram:        false
   option_recover_landmarks:         true
-  option_enable_bundle_adjustment:  false
+  option_enable_bundle_adjustment:  true
   option_save_pose_graph:           false
   
   #topic synchronization
@@ -50,11 +50,11 @@ base_framepoint_generation:
 
   #ds dynamic thresholds for feature detection
   target_number_of_keypoints_tolerance: 0.1
-  detector_threshold_maximum_change:    0.5
+  detector_threshold_maximum_change:    1.0
   detector_threshold_minimum:           0
   detector_threshold_maximum:           10
-  number_of_detectors_vertical:         2
-  number_of_detectors_horizontal:       2
+  number_of_detectors_vertical:         3
+  number_of_detectors_horizontal:       3
 
   #point tracking thresholds
   minimum_projection_tracking_distance_pixels: 10
@@ -91,7 +91,7 @@ tracking:
   minimum_track_length_for_landmark_creation: 2
 
   #ds track lost criteria
-  minimum_number_of_landmarks_to_track: 10
+  minimum_number_of_landmarks_to_track: 5
 
   #point tracking thresholds
   tunnel_vision_ratio: 0.5
@@ -162,8 +162,11 @@ graph_optimization:
   #determines window size for bundle adjustment
   number_of_frames_per_bundle_adjustment: 100
 
-  #base frame weight in pose graph (assuming 1 for landmarks)
-  base_information_frame: 1e9
+  #base frame weight in graph
+  base_information_frame: 1e5
+  
+  #base frame weight in graph
+  base_information_landmark: 1e5
   
   #free translation for pose to pose measurements
   free_translation_for_poses: true
@@ -175,7 +178,7 @@ graph_optimization:
   enable_robust_kernel_for_poses: true
 
   #enable robust kernel for landmark measurements
-  enable_robust_kernel_for_landmarks: false
+  enable_robust_kernel_for_landmarks: true
   
   #minimum estimation correction to update the internal map
   minimum_estimation_delta_for_update_meters: 0.01

@@ -15,7 +15,7 @@ PROSLAM_MAKE_PROCESSING_CLASS(PoseTrackerSE3)
 public:
 
   //! @brief creates a new Frame for the given images, retrieves the correspondences relative to the previous Frame, optimizes the current frame pose and updates landmarks
-  void compute();
+  const TransformMatrix3D& compute();
 
   //! @breaks the track at the current frame
   //! @param[in] frame_ target frame to break the track at

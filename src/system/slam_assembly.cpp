@@ -494,7 +494,7 @@ void SLAMAssembly::process(const cv::Mat& intensity_image_left_,
   }
 
   //ds track framepoints from previous state (predict) and derive current state (update)
-  _tracker->compute();
+  const TransformMatrix3D camera_current_from_previous = _tracker->compute();
 
   //ds if we generated a valid frame
   if (_world_map->currentFrame()) {
@@ -511,7 +511,16 @@ void SLAMAssembly::process(const cv::Mat& intensity_image_left_,
 
         //ds in case pose-landmark bundle-adjustment is enabled
         if (_parameters->command_line_parameters->option_enable_bundle_adjustment) {
+
+          //ds optimize pose-to-pose-to-landmarks factor graph
           _graph_optimizer->optimize(_world_map->currentLocalMap());
+
+          //ds update current frame pose based on optimized previous frame position and the relative estimate between current and previous
+          const TransformMatrix3D camera_left_from_world(camera_current_from_previous*_world_map->previousFrame()->worldToCameraLeft());
+          _world_map->currentFrame()->setCameraLeftToWorld(camera_left_from_world.inverse());
+
+          //ds move current head to the new optimized position
+          _world_map->setRobotToWorld(_world_map->currentFrame()->robotToWorld());
         }
       }
 

@@ -476,8 +476,11 @@ void GraphOptimizer::optimize(LocalMap* local_map_) {
   }
   assert(local_map_->frames().size() == frame_to_vertex.size());
 
-  //ds add all landmarks from the local map to the graph
-  for (const Landmark* landmark: local_map_->landmarksTracked()) {
+  //ds add all landmarks from the local map (currently tracked and untracked) to the graph
+  LandmarkPointerVector landmarks;
+  landmarks.insert(landmarks.end(), local_map_->landmarksTracked().begin(), local_map_->landmarksTracked().end());
+  landmarks.insert(landmarks.end(), local_map_->landmarksUntracked().begin(), local_map_->landmarksUntracked().end());
+  for (const Landmark* landmark: landmarks) {
 
     //ds allocate a new point vertex and add it to the graph
     g2o::VertexPointXYZ* vertex_landmark = new g2o::VertexPointXYZ();
@@ -492,14 +495,16 @@ void GraphOptimizer::optimize(LocalMap* local_map_) {
                     frame_to_vertex[framepoint->frame()],
                     vertex_landmark,
                     framepoint->robotCoordinates(),
-                    1/framepoint->depthMeters());
+                    _parameters->base_information_landmark/framepoint->depthMeters());
       framepoint = framepoint->next();
     }
   }
 
   //ds optimize graph
   _optimizer->initializeOptimization();
-  _optimizer->optimize(10);
+  _optimizer->setVerbose(true);
+  _optimizer->optimize(_parameters->maximum_number_of_iterations);
+  _optimizer->setVerbose(false);
 
   //ds back propagate solution to frames and landmarks
   for (Frame* frame: local_map_->frames()) {
@@ -507,11 +512,16 @@ void GraphOptimizer::optimize(LocalMap* local_map_) {
     assert(vertex_frame);
     frame->setRobotToWorld(vertex_frame->estimate().cast<real>());
   }
-  for (Landmark* landmark: local_map_->landmarksTracked()) {
+  for (Landmark* landmark: landmarks) {
     g2o::VertexPointXYZ* vertex_landmark = dynamic_cast<g2o::VertexPointXYZ*>(_optimizer->vertex(landmark->identifier()+_parameters->identifier_space));
     assert(vertex_landmark);
     landmark->setCoordinates(vertex_landmark->estimate().cast<real>());
   }
+
+  LOG_INFO(std::cerr << "GraphOptimizer::optimize|bundle-adjusted local map: "
+                     << local_map_->identifier() << "/" << _local_maps_in_graph.size()
+                     << "( landmarks: " << landmarks.size() << ")" << std::endl)
+  ++_number_of_optimizations;
   CHRONOMETER_STOP(optimization)
 }
 
@@ -519,19 +529,20 @@ void GraphOptimizer::_setPoseEdge(g2o::OptimizableGraph* optimizer_,
                                   g2o::VertexSE3* vertex_from_,
                                   g2o::VertexSE3* vertex_to_,
                                   const TransformMatrix3D& transform_from_to_,
-                                  const real& information_factor_) const {
+                                  const real& information_factor_,
+                                  bool free_translation_) const {
   g2o::EdgeSE3* edge_pose = new g2o::EdgeSE3();
   edge_pose->setVertex(1, vertex_from_);
   edge_pose->setVertex(0, vertex_to_);
   edge_pose->setMeasurement(transform_from_to_.cast<double>());
-
-  //ds information value
   Matrix6 information(information_factor_*Matrix6::Identity());
-  if (_parameters->free_translation_for_poses) {
+  if (free_translation_) {
     information.block<3,3>(0,0) *= _parameters->base_information_frame_factor_for_translation;
   }
   edge_pose->setInformation(information.cast<double>());
-  if (_parameters->enable_robust_kernel_for_poses) {edge_pose->setRobustKernel(new g2o::RobustKernelCauchy());}
+  if (_parameters->enable_robust_kernel_for_poses) {
+    edge_pose->setRobustKernel(new g2o::RobustKernelCauchy());
+  }
   optimizer_->addEdge(edge_pose);
 }
 
@@ -541,15 +552,15 @@ void GraphOptimizer::_setPointEdge(g2o::OptimizableGraph* optimizer_,
                                    const PointCoordinates& framepoint_robot_coordinates,
                                    const real& information_factor_) const {
   g2o::EdgeSE3PointXYZ* landmark_edge = new g2o::EdgeSE3PointXYZ();
-
-  //ds set 3d point measurement
   landmark_edge->setVertex(0, vertex_frame_);
   landmark_edge->setVertex(1, vertex_landmark_);
   landmark_edge->setMeasurement(framepoint_robot_coordinates);
   Matrix3 information(information_factor_*Matrix3::Identity());
   landmark_edge->setInformation(information.cast<double>());
   landmark_edge->setParameterId(0, G2oParameter::WORLD_OFFSET);
-  if (_parameters->enable_robust_kernel_for_landmarks) {landmark_edge->setRobustKernel(new g2o::RobustKernelCauchy());}
+  if (_parameters->enable_robust_kernel_for_landmarks) {
+    landmark_edge->setRobustKernel(new g2o::RobustKernelCauchy());
+  }
   optimizer_->addEdge(landmark_edge);
 }
 }

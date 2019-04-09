@@ -88,7 +88,8 @@ protected:
                     g2o::VertexSE3* vertex_from_,
                     g2o::VertexSE3* vertex_to_,
                     const TransformMatrix3D& transform_from_to_,
-                    const real& information_factor_) const;
+                    const real& information_factor_,
+                    bool free_translation_ = false) const;
 
   void _setPointEdge(g2o::OptimizableGraph* optimizer_,
                      g2o::VertexSE3* vertex_frame_,

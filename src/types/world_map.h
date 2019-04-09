@@ -162,10 +162,6 @@ protected:
   TransformMatrix3D robot_to_world = TransformMatrix3D::Identity();
   bool _relocalized = false;
 
-  //ds current frame window buffer for local map generation
-  real _distance_traveled_window = 0;
-  real _radians_rotated_window   = 0;
-
   //ds local map control structures
   LocalMap* _current_local_map  = nullptr;
   LocalMapPointerVector _local_maps;

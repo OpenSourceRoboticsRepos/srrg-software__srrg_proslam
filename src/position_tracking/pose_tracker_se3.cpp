@@ -29,7 +29,7 @@ PoseTrackerSE3::~PoseTrackerSE3() {
   LOG_INFO(std::cerr << "PoseTracker3D::~PoseTracker3D|destroyed" << std::endl)
 }
 
-void PoseTrackerSE3::compute() {
+const TransformMatrix3D& PoseTrackerSE3::compute() {
   assert(_camera_left);
   assert(_context);
 
@@ -206,6 +206,7 @@ void PoseTrackerSE3::compute() {
   _mean_number_of_framepoints = (_mean_number_of_framepoints*(_context->frames().size()-1)+current_frame->points().size())/_context->frames().size();
   _intensity_image_left.release();
   _image_secondary.release();
+  return _previous_to_current_camera;
 }
 
 //ds retrieves framepoint correspondences between previous and current frame

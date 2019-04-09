@@ -99,13 +99,11 @@ bool WorldMap::isLocalMapComplete() {
   assert(_current_local_map);
 
   //ds compute relative distance to previous frame
-  const TransformMatrix3D robot_pose_last_to_current = _previous_frame->worldToRobot()*_current_frame->robotToWorld();
-  _distance_traveled_window += robot_pose_last_to_current.translation().norm();
-  _radians_rotated_window   += getEulerAnglesNormalizedRadians(robot_pose_last_to_current.linear());
+  const TransformMatrix3D robot_pose_last_to_current = _current_local_map->worldToRobot()*_current_frame->robotToWorld();
 
-  //ds if translation is sufficient for generation of a new local map
-  if (_radians_rotated_window > _parameters->minimum_radians_rotated_for_local_map    ||
-      _distance_traveled_window > _parameters->minimum_distance_traveled_for_local_map) {
+  //ds check if perspective change is sufficient for the creation of a new local map
+  if (robot_pose_last_to_current.translation().norm()                      > _parameters->minimum_radians_rotated_for_local_map  ||
+      getEulerAnglesNormalizedRadians(robot_pose_last_to_current.linear()) > _parameters->minimum_distance_traveled_for_local_map) {
 
     //ds signal new local map creation
     return true;
@@ -138,10 +136,6 @@ LocalMap* WorldMap::createLocalMap(const bool& drop_framepoints_) {
                                     _root_local_map,
                                     _current_local_map /*previous local map*/);
   _local_maps.push_back(_current_local_map);
-
-  //ds reset local map generation properties
-  _distance_traveled_window = 0;
-  _radians_rotated_window   = 0;
 
   //ds return new local map that is chained to a previous one
   return _current_local_map;
