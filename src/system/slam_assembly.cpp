@@ -441,7 +441,7 @@ void SLAMAssembly::playbackMessageFile() {
       if (processing_time_seconds_current > runtime_info_update_frequency_seconds) {
 
         //ds runtime info - depending on set modes and available information
-        if (!_parameters->command_line_parameters->option_disable_relocalization && !_world_map->localMaps().empty()) {
+        if (_parameters->command_line_parameters->enable_relocalization && !_world_map->localMaps().empty()) {
           LOG_INFO(std::printf("SLAMAssembly::playbackMessageFile|frames: %5u <FPS: %6.2f>|landmarks: %6lu|local maps: %4lu (%3.2f)|closures: %3u (%3.2f)\n",
                       _number_of_processed_frames,
                       number_of_processed_frames_current/processing_time_seconds_current,
@@ -667,8 +667,10 @@ void SLAMAssembly::printReport() const {
   std::cerr << "              mean tracks per frame: " << _tracker->totalNumberOfTrackedPoints()/_number_of_processed_frames << std::endl;
   std::cerr << "             mean tracks per second: " << _tracker->totalNumberOfTrackedPoints()/_processing_time_total_seconds << std::endl;
   std::cerr << "            number of loop closures: " << _world_map->numberOfClosures() << std::endl;
-  std::cerr << "         number of merged landmarks: " << _world_map->numberOfMergedLandmarks()
-            << " (of total landmarks: " << static_cast<real>(_world_map->numberOfMergedLandmarks())/_world_map->landmarks().size() <<  ")" << std::endl;
+  std::cerr << "      # merged landmarks (tracking): " << _world_map->numberOfMergedLandmarksTracking()
+            << " (of total landmarks: " << static_cast<real>(_world_map->numberOfMergedLandmarksTracking())/_world_map->landmarks().size() <<  ")" << std::endl;
+  std::cerr << "# merged landmarks (relocalization): " << _world_map->numberOfMergedLandmarksRelocalization()
+            << " (of total landmarks: " << static_cast<real>(_world_map->numberOfMergedLandmarksRelocalization())/_world_map->landmarks().size() <<  ")" << std::endl;
   std::cerr << "  number of recursive registrations: " << _tracker->numberOfRecursiveRegistrations() << std::endl;
 
   //ds display further information depending on tracking mode

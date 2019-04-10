@@ -58,7 +58,7 @@ void CommandLineParameters::print() const {
   std::cerr << "-topic-camera-info-right (-cr)    '" << topic_camera_info_right << "'" << std::endl;
   }
   std::cerr << "-use-gui (-ug)                     " << option_use_gui << std::endl;
-  std::cerr << "-open-loop (-ol)                   " << option_disable_relocalization << std::endl;
+  std::cerr << "-open-loop (-ol)                   " << enable_relocalization << std::endl;
   std::cerr << "-show-top (-st)                    " << option_show_top_viewer << std::endl;
   std::cerr << "-depth-mode (-dm)                  " << (tracker_mode == TrackerMode::RGB_DEPTH) << std::endl;
   std::cerr << "-drop-framepoints (-df)            " << option_drop_framepoints << std::endl;
@@ -240,7 +240,7 @@ void ParameterCollection::parseFromCommandLine(const int32_t& argc_, char ** arg
     } else if (!std::strcmp(argv_[number_of_checked_parameters], "-use-gui") || !std::strcmp(argv_[number_of_checked_parameters], "-ug")) {
       command_line_parameters->option_use_gui = true;
     } else if (!std::strcmp(argv_[number_of_checked_parameters], "-open-loop") || !std::strcmp(argv_[number_of_checked_parameters], "-ol")) {
-      command_line_parameters->option_disable_relocalization = true;
+      command_line_parameters->enable_relocalization = true;
     } else if (!std::strcmp(argv_[number_of_checked_parameters], "-show-top") || !std::strcmp(argv_[number_of_checked_parameters], "-st")) {
       command_line_parameters->option_show_top_viewer = true;
     } else if (!std::strcmp(argv_[number_of_checked_parameters], "-drop-framepoints") || !std::strcmp(argv_[number_of_checked_parameters], "-df")) {
@@ -298,7 +298,7 @@ void ParameterCollection::parseFromFile(const std::string& filename_) {
     PARSE_PARAMETER(configuration, command_line, command_line_parameters, topic_camera_info_right, std::string)
     PARSE_PARAMETER(configuration, command_line, command_line_parameters, dataset_file_name, std::string)
     PARSE_PARAMETER(configuration, command_line, command_line_parameters, option_use_gui, bool)
-    PARSE_PARAMETER(configuration, command_line, command_line_parameters, option_disable_relocalization, bool)
+    PARSE_PARAMETER(configuration, command_line, command_line_parameters, enable_relocalization, bool)
     PARSE_PARAMETER(configuration, command_line, command_line_parameters, option_show_top_viewer, bool)
     PARSE_PARAMETER(configuration, command_line, command_line_parameters, option_drop_framepoints, bool)
     PARSE_PARAMETER(configuration, command_line, command_line_parameters, option_equalize_histogram, bool)

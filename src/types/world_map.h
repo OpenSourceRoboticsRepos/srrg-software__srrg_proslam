@@ -122,7 +122,8 @@ public:
 
   const bool relocalized() const {return _relocalized;}
   const Count& numberOfClosures() const {return _number_of_closures;}
-  const Count& numberOfMergedLandmarks() const {return _number_of_merged_landmarks;}
+  const Count& numberOfMergedLandmarksTracking() const {return _number_of_merged_landmarks_tracking;}
+  const Count& numberOfMergedLandmarksRelocalization() const {return _number_of_merged_landmarks_relocalization;}
 
   //ds visualization only
   const FramePointerMap& frames() const {return _frames;}
@@ -173,7 +174,8 @@ protected:
 
   //ds informative only
   CREATE_CHRONOMETER(landmark_merging)
-  Count _number_of_merged_landmarks = 0;
+  Count _number_of_merged_landmarks_tracking = 0;
+  Count _number_of_merged_landmarks_relocalization = 0;
 
 private:
 

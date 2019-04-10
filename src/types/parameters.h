@@ -50,7 +50,7 @@ public:
 
   //! @brief options
   bool option_use_gui                  = false;
-  bool option_disable_relocalization   = false;
+  bool enable_relocalization           = true;
   bool option_show_top_viewer          = false;
   bool option_drop_framepoints         = false;
   bool option_equalize_histogram       = false;

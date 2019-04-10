@@ -10,16 +10,16 @@ command_line:
   #ds dataset file name
   dataset_file_name:
 
-  #ds options
-  option_use_gui:                   false
-  option_use_odometry:              false
-  option_disable_relocalization:    false
-  option_show_top_viewer:           false
-  option_drop_framepoints:          false
-  option_equalize_histogram:        false
-  option_recover_landmarks:         true
-  option_enable_bundle_adjustment:  true
-  option_save_pose_graph:           false
+  #ds assembly level options
+  option_use_gui:                  false
+  option_use_odometry:             false
+  enable_relocalization:           true
+  option_show_top_viewer:          false
+  option_drop_framepoints:         false
+  option_equalize_histogram:       false
+  option_recover_landmarks:        true
+  option_enable_bundle_adjustment: false
+  option_save_pose_graph:          false
   
   #topic synchronization
   maximum_time_interval_seconds:    0.01

@@ -44,6 +44,11 @@ void WorldMap::clear() {
   _frames.clear();
   _local_maps.clear();
   _currently_tracked_landmarks.clear();
+
+  //ds clear stats
+  _number_of_merged_landmarks_tracking       = 0;
+  _number_of_merged_landmarks_relocalization = 0;
+  _number_of_closures                        = 0;
 }
 
 Frame* WorldMap::createFrame(const double& timestamp_image_left_seconds_){
@@ -440,7 +445,7 @@ void WorldMap::mergeLandmarks(const Closure::ClosureConstraintVector& closures_)
     }
   }
   LOG_DEBUG(std::cerr << "WorldMap::mergeLandmarks|merged landmarks: " << merged_landmark_identifiers.size() << std::endl)
-  _number_of_merged_landmarks += merged_landmark_identifiers.size();
+  _number_of_merged_landmarks_relocalization += merged_landmark_identifiers.size();
   CHRONOMETER_STOP(landmark_merging)
 }
 }

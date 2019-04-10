@@ -652,6 +652,7 @@ void PoseTrackerSE3::_createLandmarks(WorldMap* context_,
     assert(landmark->lastUpdate()->frame() == frame_);
     context_->currentlyTrackedLandmarks().emplace_back(landmark);
   }
+  context_->_number_of_merged_landmarks_tracking += indices_landmarks_to_remove.size();
   LOG_DEBUG(std::cerr << "PoseTracker3D::_createLandmarks|landmarks merged (spatial vicinity): "
                       << indices_landmarks_to_remove.size() << "/" << landmark_candidates_.size() << std::endl)
   LOG_DEBUG(std::cerr << "PoseTracker3D::_createLandmarks|landmarks new: "
