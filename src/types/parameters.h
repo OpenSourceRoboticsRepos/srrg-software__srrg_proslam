@@ -55,7 +55,7 @@ public:
   bool option_drop_framepoints         = false;
   bool option_equalize_histogram       = false;
   bool option_recover_landmarks        = true;
-  bool option_enable_bundle_adjustment = true;
+  bool enable_bundle_adjustment = true;
   bool option_save_pose_graph          = false;
 
   //! @brief sensor data synchronization interval size
@@ -330,23 +330,20 @@ public:
   //! @brief parameter printing function
   virtual void print() const;
 
-  //! @brief bundle adjustment switch
-  bool enable_full_bundle_adjustment = false;
-
   //! @brief g2o factor graph optimization algorithm: GAUSS_NEWTON, LEVENBERG
   std::string optimization_algorithm = "GAUSS_NEWTON";
 
   //! @brief g2o linear solver type to perform optimization algorithm: CSPARSE, CHOLMOD
   std::string linear_solver_type = "CHOLMOD";
 
+  //! @brief g2o be verbose
+  bool verbose = false;
+
   //! @brief maximum number of iterations graph optimization
   Count maximum_number_of_iterations = 100;
 
   //! @brief g2o identifier space between frames and landmark vertices
   Count identifier_space = 1e9;
-
-  //! @brief determines window size for bundle adjustment
-  Count number_of_frames_per_bundle_adjustment = 100;
 
   //! @brief base frame weight in factor graph
   real base_information_frame = 1e5;

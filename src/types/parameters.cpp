@@ -64,7 +64,7 @@ void CommandLineParameters::print() const {
   std::cerr << "-drop-framepoints (-df)            " << option_drop_framepoints << std::endl;
   std::cerr << "-equalize-histogram (-eh)          " << option_equalize_histogram << std::endl;
   std::cerr << "-recover-landmarks (-rl)           " << option_recover_landmarks << std::endl;
-  std::cerr << "-disable-bundle-adjustment (-dba)  " << option_enable_bundle_adjustment << std::endl;
+  std::cerr << "-disable-bundle-adjustment (-dba)  " << enable_bundle_adjustment << std::endl;
   if (dataset_file_name.length() > 0) {
   std::cerr << "-dataset                          '" << dataset_file_name  << "'" << std::endl;
   }
@@ -129,10 +129,10 @@ void RelocalizerParameters::print() const {
 
 void GraphOptimizerParameters::print() const {
   std::cerr << "GraphOptimizerParameters::print|identifier_space: " << identifier_space << std::endl;
-  std::cerr << "GraphOptimizerParameters::print|number_of_frames_per_bundle_adjustment: " << number_of_frames_per_bundle_adjustment << std::endl;
+  std::cerr << "GraphOptimizerParameters::print|verbose: " << verbose << std::endl;
   std::cerr << "GraphOptimizerParameters::print|base_information_frame: " << base_information_frame << std::endl;
   std::cerr << "GraphOptimizerParameters::print|base_information_landmark: " << base_information_landmark << std::endl;
-  std::cerr << "GraphOptimizerParameters::print|enable_robust_kernel_for_landmark_measurements: " << enable_robust_kernel_for_landmarks << std::endl;
+  std::cerr << "GraphOptimizerParameters::print|enable_robust_kernel_for_landmarks: " << enable_robust_kernel_for_landmarks << std::endl;
 }
 
 void ImageViewerParameters::print() const {
@@ -240,7 +240,7 @@ void ParameterCollection::parseFromCommandLine(const int32_t& argc_, char ** arg
     } else if (!std::strcmp(argv_[number_of_checked_parameters], "-use-gui") || !std::strcmp(argv_[number_of_checked_parameters], "-ug")) {
       command_line_parameters->option_use_gui = true;
     } else if (!std::strcmp(argv_[number_of_checked_parameters], "-open-loop") || !std::strcmp(argv_[number_of_checked_parameters], "-ol")) {
-      command_line_parameters->enable_relocalization = true;
+      command_line_parameters->enable_relocalization = false;
     } else if (!std::strcmp(argv_[number_of_checked_parameters], "-show-top") || !std::strcmp(argv_[number_of_checked_parameters], "-st")) {
       command_line_parameters->option_show_top_viewer = true;
     } else if (!std::strcmp(argv_[number_of_checked_parameters], "-drop-framepoints") || !std::strcmp(argv_[number_of_checked_parameters], "-df")) {
@@ -303,7 +303,7 @@ void ParameterCollection::parseFromFile(const std::string& filename_) {
     PARSE_PARAMETER(configuration, command_line, command_line_parameters, option_drop_framepoints, bool)
     PARSE_PARAMETER(configuration, command_line, command_line_parameters, option_equalize_histogram, bool)
     PARSE_PARAMETER(configuration, command_line, command_line_parameters, option_recover_landmarks, bool)
-    PARSE_PARAMETER(configuration, command_line, command_line_parameters, option_enable_bundle_adjustment, bool)
+    PARSE_PARAMETER(configuration, command_line, command_line_parameters, enable_bundle_adjustment, bool)
     PARSE_PARAMETER(configuration, command_line, command_line_parameters, maximum_time_interval_seconds, real)
 
     //Types
@@ -403,12 +403,11 @@ void ParameterCollection::parseFromFile(const std::string& filename_) {
     PARSE_PARAMETER(configuration, relocalization, relocalizer_parameters, aligner->minimum_inlier_ratio, real)
 
     //Factor Graph Optimization
-    PARSE_PARAMETER(configuration, graph_optimization, graph_optimizer_parameters, enable_full_bundle_adjustment, bool)
     PARSE_PARAMETER(configuration, graph_optimization, graph_optimizer_parameters, optimization_algorithm, std::string)
     PARSE_PARAMETER(configuration, graph_optimization, graph_optimizer_parameters, linear_solver_type, std::string)
+    PARSE_PARAMETER(configuration, graph_optimization, graph_optimizer_parameters, verbose, bool)
     PARSE_PARAMETER(configuration, graph_optimization, graph_optimizer_parameters, maximum_number_of_iterations, Count)
     PARSE_PARAMETER(configuration, graph_optimization, graph_optimizer_parameters, identifier_space, real)
-    PARSE_PARAMETER(configuration, graph_optimization, graph_optimizer_parameters, number_of_frames_per_bundle_adjustment, Count)
     PARSE_PARAMETER(configuration, graph_optimization, graph_optimizer_parameters, base_information_frame, real)
     PARSE_PARAMETER(configuration, graph_optimization, graph_optimizer_parameters, base_information_landmark, real)
     PARSE_PARAMETER(configuration, graph_optimization, graph_optimizer_parameters, free_translation_for_poses, bool)

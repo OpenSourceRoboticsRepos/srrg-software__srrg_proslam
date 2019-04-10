@@ -26,6 +26,9 @@ void DepthFramePointGenerator::initialize(Frame* frame_, const bool& extract_fea
   _computeDepthMap(frame_->intensityImageRight());
   CHRONOMETER_STOP(depth_map_generation)
 
+  //ds clear frame (initialize might be called multiple times for the same frame e.g. in the case of recursive registration)
+  frame_->clear();
+
   //ds detect new features - check if we have information from a previous computation
   if (frame_->previous()) {
     detectKeypoints(frame_->intensityImageLeft(), frame_->keypointsLeft(), frame_->previous()->hasReliablePoseEstimate());

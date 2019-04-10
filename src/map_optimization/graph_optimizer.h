@@ -84,14 +84,14 @@ public:
 //ds g2o wrapper functions
 protected:
 
-  void _setPoseEdge(g2o::OptimizableGraph* optimizer_,
+  void _setPoseEdge(std::shared_ptr<g2o::OptimizableGraph> optimizer_,
                     g2o::VertexSE3* vertex_from_,
                     g2o::VertexSE3* vertex_to_,
                     const TransformMatrix3D& transform_from_to_,
                     const real& information_factor_,
                     bool free_translation_ = false) const;
 
-  void _setPointEdge(g2o::OptimizableGraph* optimizer_,
+  void _setPointEdge(std::shared_ptr<g2o::OptimizableGraph> optimizer_,
                      g2o::VertexSE3* vertex_frame_,
                      g2o::VertexPointXYZ* vertex_landmark_,
                      const PointCoordinates& framepoint_robot_coordinates,
@@ -101,10 +101,13 @@ protected:
 protected:
 
   //! @brief g2o optimizer (holding the pose graph)
-  g2o::SparseOptimizer* _optimizer;
+  std::shared_ptr<g2o::SparseOptimizer> _optimizer = nullptr;
+
+  //! @brief local map optimizer
+  std::shared_ptr<g2o::SparseOptimizer> _local_optimizer = nullptr;
 
   //! @brief last frame vertex added (to be locked for optimization)
-  g2o::VertexSE3* _vertex_local_map_last_added;
+  g2o::VertexSE3* _vertex_local_map_last_added = nullptr;
 
   //! @brief bookkeeping: added frames
   std::map<Frame*, g2o::VertexSE3*> _frames_in_pose_graph;

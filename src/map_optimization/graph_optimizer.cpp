@@ -3,24 +3,22 @@
 
 //ds backwards compatibility with g2o
 #ifdef SRRG_PROSLAM_G2O_HAS_NEW_OWNERSHIP_MODEL
-#define ALLOCATE_SOLVER(OPTIMIZATION_ALGORITHM_, SOLVER_TYPE_, BLOCK_TYPE_) \
-  std::unique_ptr<SOLVER_TYPE_> linear_solver = g2o::make_unique<SOLVER_TYPE_>(); \
-  linear_solver->setBlockOrdering(true); \
-  std::unique_ptr<BLOCK_TYPE_> block_solver = g2o::make_unique<BLOCK_TYPE_>(std::move(linear_solver)); \
-  solver = new OPTIMIZATION_ALGORITHM_(std::move(block_solver));
+#define ALLOCATE_SOLVER(OPTIMIZATION_ALGORITHM_, SOLVER_TYPE_, BLOCK_TYPE_, SOLVER_) \
+  std::unique_ptr<SOLVER_TYPE_> linear_solver_##SOLVER_ = g2o::make_unique<SOLVER_TYPE_>(); \
+  linear_solver_##SOLVER_->setBlockOrdering(true); \
+  std::unique_ptr<BLOCK_TYPE_> block_solver_##SOLVER_ = g2o::make_unique<BLOCK_TYPE_>(std::move(linear_solver_##SOLVER_)); \
+  SOLVER_ = new OPTIMIZATION_ALGORITHM_(std::move(block_solver_##SOLVER_));
 #else
-#define ALLOCATE_SOLVER(OPTIMIZATION_ALGORITHM_, SOLVER_TYPE_, BLOCK_TYPE_) \
-  SOLVER_TYPE_* linear_solver = new SOLVER_TYPE_(); \
-  linear_solver->setBlockOrdering(true); \
-  BLOCK_TYPE_* block_solver = new BLOCK_TYPE_(linear_solver); \
-  solver = new OPTIMIZATION_ALGORITHM_(block_solver);
+#define ALLOCATE_SOLVER(OPTIMIZATION_ALGORITHM_, SOLVER_TYPE_, BLOCK_TYPE_, SOLVER_) \
+  SOLVER_TYPE_* linear_solver_##SOLVER_ = new SOLVER_TYPE_(); \
+  linear_solver_##SOLVER_->setBlockOrdering(true); \
+  BLOCK_TYPE_* block_solver_##SOLVER_ = new BLOCK_TYPE_(linear_solver_##SOLVER_); \
+  SOLVER_ = new OPTIMIZATION_ALGORITHM_(block_solver_##SOLVER_);
 #endif
 
 namespace proslam {
 
-GraphOptimizer::GraphOptimizer(GraphOptimizerParameters* parameters_): _parameters(parameters_),
-                                                                       _optimizer(nullptr),
-                                                                       _vertex_local_map_last_added(nullptr) {
+GraphOptimizer::GraphOptimizer(GraphOptimizerParameters* parameters_): _parameters(parameters_) {
   LOG_INFO(std::cerr << "GraphOptimizer::GraphOptimizer|constructed" << std::endl)
 }
 
@@ -28,66 +26,43 @@ void GraphOptimizer::configure() {
   LOG_INFO(std::cerr << "GraphOptimizer::configure|configuring" << std::endl)
 
   //ds solver setup
-  g2o::OptimizationAlgorithm* solver = nullptr;
+  g2o::OptimizationAlgorithm* solver       = nullptr;
+  g2o::OptimizationAlgorithm* local_solver = nullptr;
 
   //ds allocate an optimizable graph - depending on chosen parameters
   if (_parameters->optimization_algorithm == "GAUSS_NEWTON" &&
-      _parameters->linear_solver_type == "CHOLMOD" &&
-      _parameters->enable_full_bundle_adjustment) {
-    ALLOCATE_SOLVER(OptimizerGaussNewton, LinearSolverCholmod6x3, BlockSolver6x3)
+      _parameters->linear_solver_type == "CHOLMOD") {
+    ALLOCATE_SOLVER(OptimizerGaussNewton, LinearSolverCholmod6x3, BlockSolver6x3, solver)
+    ALLOCATE_SOLVER(OptimizerGaussNewton, LinearSolverCholmodVariable, BlockSolverVariable, local_solver)
   }
   else if (_parameters->optimization_algorithm == "GAUSS_NEWTON" &&
-           _parameters->linear_solver_type == "CSPARSE" &&
-           _parameters->enable_full_bundle_adjustment) {
-    ALLOCATE_SOLVER(OptimizerGaussNewton, LinearSolverCSparse6x3, BlockSolver6x3)
-  }
-
-  else if (_parameters->optimization_algorithm == "GAUSS_NEWTON" &&
-           _parameters->linear_solver_type == "CHOLMOD" &&
-           !_parameters->enable_full_bundle_adjustment) {
-    ALLOCATE_SOLVER(OptimizerGaussNewton, LinearSolverCholmodVariable, BlockSolverVariable)
-  }
-  else if (_parameters->optimization_algorithm == "GAUSS_NEWTON" &&
-           _parameters->linear_solver_type == "CSPARSE" &&
-           !_parameters->enable_full_bundle_adjustment) {
-    ALLOCATE_SOLVER(OptimizerGaussNewton, LinearSolverCSparseVariable, BlockSolverVariable)
-  }
-
-  else if (_parameters->optimization_algorithm == "LEVENBERG" &&
-           _parameters->linear_solver_type == "CHOLMOD" &&
-           _parameters->enable_full_bundle_adjustment) {
-    ALLOCATE_SOLVER(OptimizerLevenberg, LinearSolverCholmod6x3, BlockSolver6x3)
+           _parameters->linear_solver_type == "CSPARSE") {
+    ALLOCATE_SOLVER(OptimizerGaussNewton, LinearSolverCSparse6x3, BlockSolver6x3, solver)
+    ALLOCATE_SOLVER(OptimizerGaussNewton, LinearSolverCSparseVariable, BlockSolverVariable, local_solver)
   }
   else if (_parameters->optimization_algorithm == "LEVENBERG" &&
-           _parameters->linear_solver_type == "CSPARSE" &&
-           _parameters->enable_full_bundle_adjustment) {
-    ALLOCATE_SOLVER(OptimizerLevenberg, LinearSolverCSparse6x3, BlockSolver6x3)
-  }
-
-  else if (_parameters->optimization_algorithm == "LEVENBERG" &&
-           _parameters->linear_solver_type == "CHOLMOD" &&
-           !_parameters->enable_full_bundle_adjustment) {
-    ALLOCATE_SOLVER(OptimizerLevenberg, LinearSolverCholmodVariable, BlockSolverVariable)
+           _parameters->linear_solver_type == "CHOLMOD") {
+    ALLOCATE_SOLVER(OptimizerLevenberg, LinearSolverCholmod6x3, BlockSolver6x3, solver)
+    ALLOCATE_SOLVER(OptimizerLevenberg, LinearSolverCholmodVariable, BlockSolverVariable, local_solver)
   }
   else if (_parameters->optimization_algorithm == "LEVENBERG" &&
-           _parameters->linear_solver_type == "CSPARSE" &&
-           !_parameters->enable_full_bundle_adjustment) {
-    ALLOCATE_SOLVER(OptimizerLevenberg, LinearSolverCSparseVariable, BlockSolverVariable)
+           _parameters->linear_solver_type == "CSPARSE") {
+    ALLOCATE_SOLVER(OptimizerLevenberg, LinearSolverCSparse6x3, BlockSolver6x3, solver)
+    ALLOCATE_SOLVER(OptimizerLevenberg, LinearSolverCSparseVariable, BlockSolverVariable, local_solver)
   }
 
   //ds if we couldn't allocate a solver
-  if (!solver) {
-
-    //ds critical
+  if (!solver || !local_solver) {
     throw std::runtime_error("GraphOptimizer::configure|unable to set solver, please check configuration");
   }
 
   //ds allocate optimizer (deleting a previous one)
-  if (_optimizer) {delete _optimizer;}
-  _optimizer = new g2o::SparseOptimizer();
+  _optimizer       = std::make_shared<g2o::SparseOptimizer>();
+  _local_optimizer = std::make_shared<g2o::SparseOptimizer>();
 
   //ds set the solver
   _optimizer->setAlgorithm(solver);
+  _local_optimizer->setAlgorithm(local_solver);
 
   //ds clean bookkeeping
   _vertex_local_map_last_added = 0;
@@ -97,12 +72,17 @@ void GraphOptimizer::configure() {
 
   //ds clean pose graph
   _optimizer->clear();
-  _optimizer->setVerbose(false);
+  _optimizer->setVerbose(_parameters->verbose);
+  _local_optimizer->clear();
+  _local_optimizer->setVerbose(_parameters->verbose);
 
   //ds set world offset
   g2o::ParameterSE3Offset* parameter_world_offset = new g2o::ParameterSE3Offset();
   parameter_world_offset->setId(G2oParameter::WORLD_OFFSET);
   _optimizer->addParameter(parameter_world_offset);
+  g2o::ParameterSE3Offset* parameter_world_offset_local = new g2o::ParameterSE3Offset();
+  parameter_world_offset_local->setId(G2oParameter::WORLD_OFFSET);
+  _local_optimizer->addParameter(parameter_world_offset_local);
   LOG_INFO(std::cerr << "GraphOptimizer::configure|allocated optimization algorithm: " << _parameters->optimization_algorithm
                      << " with solver: " << _parameters->linear_solver_type << std::endl)
   LOG_INFO(std::cerr << "GraphOptimizer::configure|configured" << std::endl)
@@ -115,7 +95,10 @@ GraphOptimizer::~GraphOptimizer(){
   if (_optimizer) {
     _optimizer->clear();
     _optimizer->clearParameters();
-    delete _optimizer;
+  }
+  if (_local_optimizer) {
+    _local_optimizer->clear();
+    _local_optimizer->clearParameters();
   }
   LOG_INFO(std::cerr << "GraphOptimizer::~GraphOptimizer|destroyed" << std::endl)
 }
@@ -127,7 +110,7 @@ void GraphOptimizer::writePoseGraphToFile(const WorldMap* world_map_, const std:
   LOG_INFO(std::cerr << "GraphOptimizer::writePoseGraphToFile|saving final pose graph to file: " << file_name_ << std::endl)
 
   //ds get a graph handle
-  g2o::OptimizableGraph* pose_graph = new g2o::OptimizableGraph();
+  std::shared_ptr<g2o::OptimizableGraph> pose_graph = std::make_shared<g2o::OptimizableGraph>();
   g2o::VertexSE3* vertex_frame_last_added = 0;
   std::map<Landmark*, g2o::VertexPointXYZ*, std::less<Landmark*>, Eigen::aligned_allocator<std::pair<Landmark*, g2o::VertexPointXYZ*>>> landmarks_in_pose_graph;
 
@@ -242,10 +225,11 @@ void GraphOptimizer::addPose(LocalMap* local_map_) {
 
     //ds we can connect it to the preceeding frame by adding the odometry measurement
     _setPoseEdge(_optimizer,
-                vertex_current,
-                _vertex_local_map_last_added,
-                world_to_local_map_previous*local_map_->robotToWorld(),
-                information_factor);
+                 vertex_current,
+                 _vertex_local_map_last_added,
+                 world_to_local_map_previous*local_map_->robotToWorld(),
+                 information_factor,
+                 _parameters->free_translation_for_poses);
   }
 
   //ds if the local map has not been checked in a previous frame
@@ -440,7 +424,7 @@ void GraphOptimizer::optimizeFactorGraph(WorldMap* world_map_) {
 
 void GraphOptimizer::optimize(LocalMap* local_map_) {
   CHRONOMETER_START(optimization)
-  _optimizer->clear();
+  _local_optimizer->clear();
 
   //ds add all frames from the local map to the graph
   g2o::VertexSE3* vertex_frame_previous = nullptr;
@@ -451,7 +435,7 @@ void GraphOptimizer::optimize(LocalMap* local_map_) {
     g2o::VertexSE3* vertex_frame_current = new g2o::VertexSE3();
     vertex_frame_current->setId(frame->identifier());
     vertex_frame_current->setEstimate(frame->robotToWorld().cast<double>());
-    _optimizer->addVertex(vertex_frame_current);
+    _local_optimizer->addVertex(vertex_frame_current);
 
     //ds if its the first frame to be added
     if (!vertex_frame_previous) {
@@ -461,11 +445,11 @@ void GraphOptimizer::optimize(LocalMap* local_map_) {
     } else {
 
       //ds we can connect it to the preceeding frame by adding the odometry measurement
-      _setPoseEdge(_optimizer,
-                  vertex_frame_current,
-                  vertex_frame_previous,
-                  frame->previous()->worldToRobot()*frame->robotToWorld(),
-                  _parameters->base_information_frame);
+      _setPoseEdge(_local_optimizer,
+                   vertex_frame_current,
+                   vertex_frame_previous,
+                   frame->previous()->worldToRobot()*frame->robotToWorld(),
+                   _parameters->base_information_frame);
     }
 
     //ds bookkeeping for landmark addition with a single lookup
@@ -486,12 +470,12 @@ void GraphOptimizer::optimize(LocalMap* local_map_) {
     g2o::VertexPointXYZ* vertex_landmark = new g2o::VertexPointXYZ();
     vertex_landmark->setEstimate(landmark->coordinates().cast<double>());
     vertex_landmark->setId(landmark->identifier()+_parameters->identifier_space);
-    _optimizer->addVertex(vertex_landmark);
+    _local_optimizer->addVertex(vertex_landmark);
 
     //ds add framepoint coordinates in each camera frame as measurement for the landmark
     const FramePoint* framepoint = landmark->origin();
     while (framepoint) {
-      _setPointEdge(_optimizer,
+      _setPointEdge(_local_optimizer,
                     frame_to_vertex[framepoint->frame()],
                     vertex_landmark,
                     framepoint->robotCoordinates(),
@@ -500,20 +484,22 @@ void GraphOptimizer::optimize(LocalMap* local_map_) {
     }
   }
 
+//  //ds save current graph to file
+//  const std::string file_name = "bundle_adjustment_local_map_"+std::to_string(local_map_->identifier())+".g2o";
+//  _optimizer->save(file_name.c_str());
+
   //ds optimize graph
-  _optimizer->initializeOptimization();
-  _optimizer->setVerbose(true);
-  _optimizer->optimize(_parameters->maximum_number_of_iterations);
-  _optimizer->setVerbose(false);
+  _local_optimizer->initializeOptimization();
+  _local_optimizer->optimize(_parameters->maximum_number_of_iterations);
 
   //ds back propagate solution to frames and landmarks
   for (Frame* frame: local_map_->frames()) {
-    g2o::VertexSE3* vertex_frame = dynamic_cast<g2o::VertexSE3*>(_optimizer->vertex(frame->identifier()));
+    g2o::VertexSE3* vertex_frame = dynamic_cast<g2o::VertexSE3*>(_local_optimizer->vertex(frame->identifier()));
     assert(vertex_frame);
     frame->setRobotToWorld(vertex_frame->estimate().cast<real>());
   }
   for (Landmark* landmark: landmarks) {
-    g2o::VertexPointXYZ* vertex_landmark = dynamic_cast<g2o::VertexPointXYZ*>(_optimizer->vertex(landmark->identifier()+_parameters->identifier_space));
+    g2o::VertexPointXYZ* vertex_landmark = dynamic_cast<g2o::VertexPointXYZ*>(_local_optimizer->vertex(landmark->identifier()+_parameters->identifier_space));
     assert(vertex_landmark);
     landmark->setCoordinates(vertex_landmark->estimate().cast<real>());
   }
@@ -525,7 +511,7 @@ void GraphOptimizer::optimize(LocalMap* local_map_) {
   CHRONOMETER_STOP(optimization)
 }
 
-void GraphOptimizer::_setPoseEdge(g2o::OptimizableGraph* optimizer_,
+void GraphOptimizer::_setPoseEdge(std::shared_ptr<g2o::OptimizableGraph> optimizer_,
                                   g2o::VertexSE3* vertex_from_,
                                   g2o::VertexSE3* vertex_to_,
                                   const TransformMatrix3D& transform_from_to_,
@@ -546,7 +532,7 @@ void GraphOptimizer::_setPoseEdge(g2o::OptimizableGraph* optimizer_,
   optimizer_->addEdge(edge_pose);
 }
 
-void GraphOptimizer::_setPointEdge(g2o::OptimizableGraph* optimizer_,
+void GraphOptimizer::_setPointEdge(std::shared_ptr<g2o::OptimizableGraph> optimizer_,
                                    g2o::VertexSE3* vertex_frame_,
                                    g2o::VertexPointXYZ* vertex_landmark_,
                                    const PointCoordinates& framepoint_robot_coordinates,

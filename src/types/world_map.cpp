@@ -94,7 +94,7 @@ void WorldMap::removeLandmark(const Identifier& identifier_) {
   }
 }
 
-bool WorldMap::isLocalMapComplete() {
+bool WorldMap::isNewLocalMapNeeded() {
   assert(_current_frame);
 
   //ds if no previous frame is available, local maps are always terminated and a new one is created

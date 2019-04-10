@@ -462,9 +462,8 @@ void PoseTrackerSE3::_prunePoints(Frame* frame_) {
     for (Index index_point = 0; index_point < frame_->points().size(); index_point++) {
       assert(frame_->points()[index_point]->previous());
 
-      //ds keep all points which were not suppressed in the optimization and cap the error
-      if (_pose_optimizer->errors()[index_point] != -1 &&
-          _pose_optimizer->errors()[index_point] < 100*_pose_optimizer->parameters()->maximum_error_kernel) {
+      //ds keep all points which were not suppressed in the optimization
+      if (_pose_optimizer->errors()[index_point] != -1) {
         frame_->points()[_number_of_tracked_points] = frame_->points()[index_point];
         ++_number_of_tracked_points;
       } else {

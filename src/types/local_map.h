@@ -40,6 +40,9 @@ public:
   //! @brief adds a frame to the local map
   void addFrame(Frame* frame_);
 
+  //! @brief completes a local map for place recognition
+  void finalize();
+
   //! @brief adds a loop closure constraint between this local map and a reference map
   //! @param[in] local_map_reference_ the corresponding reference local map
   //! @param[in] transform_query_to_reference_ the spatial relation between query and reference (from query to reference)
@@ -76,7 +79,7 @@ public:
   void setNext(LocalMap* local_map_) {_next = local_map_;}
   inline Frame* keyframe() const {return _keyframe;}
   inline const FramePointerVector& frames() const {return _frames;}
-  inline Closure::LandmarkStateMap& landmarks() {return _landmarks;}
+  inline Closure::LandmarkStateMap& landmarks() {return _landmark_states;}
   inline AppearanceVector& appearances() {return _appearances;}
   inline const AppearanceVector& appearances() const {return _appearances;}
   inline Count size() {return _landmarks_tracked.size()+_landmarks_untracked.size();}
@@ -109,8 +112,8 @@ protected:
 
   //ds links to preceding and subsequent instances
   LocalMap* _root;
-  LocalMap* _previous;
-  LocalMap* _next = nullptr;
+  LocalMap* _previous = nullptr;
+  LocalMap* _next     = nullptr;
 
   //! @brief the keyframe of the local map
   Frame* _keyframe;
@@ -120,7 +123,7 @@ protected:
 
   //ds the contained landmarks with coordinates in the local map frame (i.e. w.r.t. key frame)
   //ds these estimates are currently frozen after local map creation TODO update it after optimization
-  Closure::LandmarkStateMap _landmarks;
+  Closure::LandmarkStateMap _landmark_states;
 
   //ds appearance vector, corresponding to the union of all appearances stored in _landmarks
   //ds this vector is emptied after a local map gets consumed by HBST for place recognition

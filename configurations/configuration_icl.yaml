@@ -11,15 +11,15 @@ command_line:
   dataset_file_name:
 
   #ds assembly level options
-  option_use_gui:                  false
-  option_use_odometry:             false
-  enable_relocalization:           true
-  option_show_top_viewer:          false
-  option_drop_framepoints:         false
-  option_equalize_histogram:       false
-  option_recover_landmarks:        true
-  option_enable_bundle_adjustment: false
-  option_save_pose_graph:          false
+  option_use_gui:            false
+  option_use_odometry:       false
+  enable_relocalization:     true
+  option_show_top_viewer:    false
+  option_drop_framepoints:   false
+  option_equalize_histogram: false
+  option_recover_landmarks:  true
+  enable_bundle_adjustment:  true
+  option_save_pose_graph:    false
   
   #topic synchronization
   maximum_time_interval_seconds:    0.01
@@ -51,13 +51,13 @@ base_framepoint_generation:
   #ds dynamic thresholds for feature detection
   target_number_of_keypoints_tolerance: 0.1
   detector_threshold_maximum_change:    1.0
-  detector_threshold_minimum:           5
+  detector_threshold_minimum:           1
   detector_threshold_maximum:           10
   number_of_detectors_vertical:         2
   number_of_detectors_horizontal:       2
 
   #point tracking thresholds
-  minimum_projection_tracking_distance_pixels: 10
+  minimum_projection_tracking_distance_pixels: 15
   maximum_projection_tracking_distance_pixels: 25
 
   #ds dynamic thresholds for descriptor tracking
@@ -71,7 +71,7 @@ base_framepoint_generation:
   
   #feature density regularization
   enable_keypoint_binning: true
-  bin_size_pixels:         35
+  bin_size_pixels:         25
   maximum_distance_for_landmark_merge_meters: 0.05
 
 depth_framepoint_generation:
@@ -112,40 +112,37 @@ tracking:
   aligner->maximum_error_kernel:         9
   aligner->damping:                      1000
   aligner->maximum_number_of_iterations: 1000
-  aligner->minimum_number_of_inliers:    0
+  aligner->minimum_number_of_inliers:    100
   aligner->minimum_inlier_ratio:         0
   aligner->enable_inverse_depth_as_information: true #we have perfect depth
 
 relocalization:
 
   #maximum permitted descriptor distance to still be considered as a match
-  maximum_descriptor_distance: 25
+  maximum_descriptor_distance: 30
 
   #minimum query interspace
-  preliminary_minimum_interspace_queries: 10
+  preliminary_minimum_interspace_queries: 3
 
   #minimum relative number of matches
   preliminary_minimum_matching_ratio: 0.1
 
   #minimum absolute number of matches
-  minimum_number_of_matched_landmarks: 75
+  minimum_number_of_matched_landmarks: 50
 
   #correspondence retrieval
   minimum_matches_per_correspondence: 0
   
   #icp: aligner unit configuration
   aligner->error_delta_for_convergence:  1e-5
-  aligner->maximum_error_kernel:         0.01
+  aligner->maximum_error_kernel:         0.25
   aligner->damping:                      0.0
   aligner->maximum_number_of_iterations: 1000
-  aligner->minimum_number_of_inliers:    75
-  aligner->minimum_inlier_ratio:         0.9
+  aligner->minimum_number_of_inliers:    50
+  aligner->minimum_inlier_ratio:         0.5
 
 #TODO make the optimization much softer for ICL
 graph_optimization:
-
-  #enable full bundle adjustment (default: only pose graph optimization upon loop closing)
-  enable_full_bundle_adjustment: false
 
   #g2o factor graph optimization algorithm: GAUSS_NEWTON, LEVENBERG 
   optimization_algorithm: GAUSS_NEWTON
@@ -153,14 +150,14 @@ graph_optimization:
   #g2o linear solver type to perform optimization algorithm: CHOLMOD, CSPARSE
   linear_solver_type: CHOLMOD
 
+  #g2o enable verbose optimization (i.e. log iterations with chi stats)
+  verbose: false
+
   #g2o identifier space between frames and landmark vertices
   identifier_space: 1e9
   
   #maximum number of iterations graph optimization TODO proper termination criterion for GAUSS_NEWTON
   maximum_number_of_iterations: 10
-
-  #determines window size for bundle adjustment
-  number_of_frames_per_bundle_adjustment: 100
 
   #base frame weight in graph
   base_information_frame: 1e5
@@ -169,10 +166,10 @@ graph_optimization:
   base_information_landmark: 1e5
   
   #free translation for pose to pose measurements
-  free_translation_for_poses: true
+  free_translation_for_poses: false
   
   #translational frame weight reduction in pose graph
-  base_information_frame_factor_for_translation: 1e-5
+  base_information_frame_factor_for_translation: 1
 
   #enable robust kernel for loop closure measurements
   enable_robust_kernel_for_poses: true

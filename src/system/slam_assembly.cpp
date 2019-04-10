@@ -497,88 +497,85 @@ void SLAMAssembly::process(const cv::Mat& intensity_image_left_,
   const TransformMatrix3D camera_current_from_previous = _tracker->compute();
 
   //ds if we generated a valid frame
-  if (_world_map->currentFrame()) {
+  Frame* current_frame = _world_map->currentFrame();
+  if (current_frame) {
 
     //ds set additional fields
-    _world_map->currentFrame()->setTimestampImageLeftSeconds(timestamp_image_left_seconds_);
+    current_frame->setTimestampImageLeftSeconds(timestamp_image_left_seconds_);
 
     //ds if we have completed a local map and need to create a new one
-    if (_world_map->isLocalMapComplete() || !_world_map->previousFrame()) {
+    if (_world_map->isNewLocalMapNeeded()) {
+      LocalMap* current_local_map = _world_map->currentLocalMap();
 
       //ds if we have a (soon to be previous) local map available
-      if (_world_map->currentLocalMap()) {
-        assert(_world_map->currentFrame()->localMap() == _world_map->currentLocalMap());
+      if (current_local_map) {
+        assert(current_frame->localMap() == current_local_map);
 
         //ds in case pose-landmark bundle-adjustment is enabled
-        if (_parameters->command_line_parameters->option_enable_bundle_adjustment) {
+        if (_parameters->command_line_parameters->enable_bundle_adjustment) {
 
           //ds optimize pose-to-pose-to-landmarks factor graph
-          _graph_optimizer->optimize(_world_map->currentLocalMap());
+          _graph_optimizer->optimize(current_local_map);
 
           //ds update current frame pose based on optimized previous frame position and the relative estimate between current and previous
-          const TransformMatrix3D camera_left_from_world(camera_current_from_previous*_world_map->previousFrame()->worldToCameraLeft());
-          _world_map->currentFrame()->setCameraLeftToWorld(camera_left_from_world.inverse());
+          const TransformMatrix3D camera_left_from_world(camera_current_from_previous*current_frame->previous()->worldToCameraLeft());
+          current_frame->setCameraLeftToWorld(camera_left_from_world.inverse());
 
           //ds move current head to the new optimized position
           _world_map->setRobotToWorld(_world_map->currentFrame()->robotToWorld());
         }
-      }
 
-//        //ds localize in database (not yet optimizing the graph)
-//        _relocalizer->detectClosures(local_map);
-//        _relocalizer->registerClosures();
-//
-//        //ds check the closures
-//        if (_map_viewer) {_map_viewer->lock();}
-//        for(Closure* closure: _relocalizer->closures()) {
-//          if (closure->is_valid) {
-//            assert(local_map == closure->local_map_query);
-//
-//            //ds add loop closure constraint (merging corresponding landmarks)
-//            _world_map->addLoopClosure(local_map,
-//                                       closure->local_map_reference,
-//                                       closure->query_to_reference,
-//                                       closure->correspondences,
-//                                       closure->icp_inlier_ratio);
-//            if (_parameters->command_line_parameters->option_use_gui) {
-//              for (const Closure::Correspondence* match: closure->correspondences) {
-//                _world_map->landmarks().at(match->query->identifier())->setIsInLoopClosureQuery(true);
-//                _world_map->landmarks().at(match->reference->identifier())->setIsInLoopClosureReference(true);
-//              }
-//            }
-//          }
-//        }
-//
-//        //ds clear buffer (automatically purges invalidated closures)
-//        _relocalizer->clear();
-//
-//        //ds if bundle-adjustment is desired
-//        if (!_parameters->command_line_parameters->option_disable_bundle_adjustment) {
-//
-//          //ds add frame and its landmarks to the pose graph
-//          _graph_optimizer->addPoseWithFactors(_world_map->currentFrame());
-//
-//          //ds check if a periodic bundle adjustment is required
-//          if (_world_map->frames().size() % _parameters->graph_optimizer_parameters->number_of_frames_per_bundle_adjustment == 0) {
-//
-//            //ds optimize graph
-//            _graph_optimizer->optimizeFactorGraph(_world_map);
-//          }
-//        } else {
-//
-//          //ds just add the frame to the pose graph
-//          _graph_optimizer->addPose(local_map);
-//        }
-//
-//        //ds if we closed a local map
-//        if (_world_map->relocalized()) {
-//
-//          //ds perform a lightweight pose graph optimization with the loop closure constraints
-//          _graph_optimizer->optimizePoseGraph(_world_map);
-//
-//          //ds merge landmarks for the current local map and its closures
-//          _world_map->mergeLandmarks(local_map->closures());
-//        }
+        //ds if relocalization is desired
+        if (_parameters->command_line_parameters->enable_relocalization) {
+
+          //ds finalize local map and prepare it for place recognition
+          current_local_map->finalize();
+
+          //ds localize in database (not yet optimizing the graph)
+          _relocalizer->detectClosures(current_local_map);
+          _relocalizer->registerClosures();
+
+          //ds check the closures
+          for (Closure* closure: _relocalizer->closures()) {
+            if (closure->is_valid) {
+              assert(current_local_map == closure->local_map_query);
+
+              //ds add loop closure constraint to involved local maps (not yet optimizing the graph)
+              _world_map->addLoopClosure(current_local_map,
+                                         closure->local_map_reference,
+                                         closure->query_to_reference,
+                                         closure->correspondences,
+                                         closure->icp_inlier_ratio);
+
+              //ds VISUALIZATION ONLY
+              if (_parameters->command_line_parameters->option_use_gui) {
+                if (_map_viewer) {_map_viewer->lock();}
+                for (const Closure::Correspondence* match: closure->correspondences) {
+                  _world_map->landmarks().at(match->query->identifier())->setIsInLoopClosureQuery(true);
+                  _world_map->landmarks().at(match->reference->identifier())->setIsInLoopClosureReference(true);
+                }
+                if (_map_viewer) {_map_viewer->unlock();}
+              }
+            }
+          }
+
+          //ds clear buffer (automatically purges invalidated closures)
+          _relocalizer->clear();
+
+          //ds add pose to pose graph
+          _graph_optimizer->addPose(current_local_map);
+
+          //ds if we closed a past local map against the current
+          if (_world_map->relocalized()) {
+
+            //ds perform a lightweight pose graph optimization with the loop closure constraints
+            _graph_optimizer->optimizePoseGraph(_world_map);
+
+            //ds merge landmarks for the current local map and its closures
+            _world_map->mergeLandmarks(current_local_map->closures());
+          }
+        }
+      }
 
       //ds generate a new local map for the frame or retrieve the current active local map otherwise
       if (_map_viewer) {_map_viewer->lock();}
@@ -666,7 +663,12 @@ void SLAMAssembly::printReport() const {
   std::cerr << "           mean landmarks per frame: " << _tracker->totalNumberOfLandmarks()/_number_of_processed_frames << std::endl;
   std::cerr << "              mean tracks per frame: " << _tracker->totalNumberOfTrackedPoints()/_number_of_processed_frames << std::endl;
   std::cerr << "             mean tracks per second: " << _tracker->totalNumberOfTrackedPoints()/_processing_time_total_seconds << std::endl;
-  std::cerr << "            number of loop closures: " << _world_map->numberOfClosures() << std::endl;
+  std::cerr << "            number of loop closures: " << _world_map->numberOfClosures();
+  if (_world_map->localMaps().empty()) {
+    std::cerr << std::endl;
+  } else {
+    std::cerr << " (per local map: " << static_cast<real>(_world_map->numberOfClosures())/_world_map->localMaps().size() << ")" << std::endl;
+  }
   std::cerr << "      # merged landmarks (tracking): " << _world_map->numberOfMergedLandmarksTracking()
             << " (of total landmarks: " << static_cast<real>(_world_map->numberOfMergedLandmarksTracking())/_world_map->landmarks().size() <<  ")" << std::endl;
   std::cerr << "# merged landmarks (relocalization): " << _world_map->numberOfMergedLandmarksRelocalization()
