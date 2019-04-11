@@ -59,8 +59,7 @@ public:
   void replace(Landmark* landmark_old_, Landmark* landmark_new_);
 
   //! @brief removes a set of landmarks by indices from the untracked landmarks
-  //! @param[in] indices_landmarks_ indices of landmarks to remove
-  void removeLandmarksUntracked(const std::unordered_set<Index> indices_landmarks_);
+  void updateLandmarksUntracked();
 
 //ds getters/setters
 public:

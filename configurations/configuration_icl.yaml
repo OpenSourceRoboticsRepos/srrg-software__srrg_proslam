@@ -156,8 +156,11 @@ graph_optimization:
   #g2o identifier space between frames and landmark vertices
   identifier_space: 1e9
   
-  #maximum number of iterations graph optimization TODO proper termination criterion for GAUSS_NEWTON
-  maximum_number_of_iterations: 10
+  #maximum number of iterations for global optimization
+  maximum_number_of_iterations_world_map: 10
+ 
+  #maximum number of iterations for local optimization
+  maximum_number_of_iterations_local_map: 1
 
   #base frame weight in graph
   base_information_frame: 1e5

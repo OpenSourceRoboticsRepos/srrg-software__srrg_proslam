@@ -339,8 +339,11 @@ public:
   //! @brief g2o be verbose
   bool verbose = false;
 
-  //! @brief maximum number of iterations graph optimization
-  Count maximum_number_of_iterations = 100;
+  //! @brief maximum number of iterations for global map optimization
+  Count maximum_number_of_iterations_world_map = 100;
+
+  //! @brief maximum number of iterations for local map optimization
+  Count maximum_number_of_iterations_local_map = 10;
 
   //! @brief g2o identifier space between frames and landmark vertices
   Count identifier_space = 1e9;

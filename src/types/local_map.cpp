@@ -75,6 +75,7 @@ void LocalMap::finalize() {
       landmark->_appearance_map.insert(std::make_pair(matchable, matchable));
     }
     landmark->_descriptors.clear();
+    landmark->setIsCurrentlyTracked(false);
     landmark->_local_maps.insert(this);
 
     //ds create a landmark snapshot and add it to the local map
@@ -123,20 +124,21 @@ void LocalMap::replace(Landmark* landmark_old_, Landmark* landmark_new_) {
   }
 }
 
-void LocalMap::removeLandmarksUntracked(const std::unordered_set<Index> indices_landmarks_) {
-  assert(indices_landmarks_.size() <= _landmarks_untracked.size());
+void LocalMap::updateLandmarksUntracked() {
 
   //ds reassign landmarks incrementally to buffer while skipping the ones to remove
   Count number_of_landmarks_to_keep = 0;
-  for (Index i = 0; i < _landmarks_untracked.size(); ++i) {
-    if (indices_landmarks_.count(i) == 0) {
-      _landmarks_untracked[number_of_landmarks_to_keep] = _landmarks_untracked[i];
+  for (Landmark* landmark: _landmarks_untracked) {
+
+    //ds keep only untracked landmarks
+    if (!landmark->isCurrentlyTracked()) {
+      _landmarks_untracked[number_of_landmarks_to_keep] = landmark;
       ++number_of_landmarks_to_keep;
     }
   }
 
   //ds shrink untracked buffer to the remaining number of landmarks
-  assert(number_of_landmarks_to_keep == _landmarks_untracked.size()-indices_landmarks_.size());
+  assert(number_of_landmarks_to_keep <= _landmarks_untracked.size());
   _landmarks_untracked.resize(number_of_landmarks_to_keep);
 }
 
@@ -156,7 +158,9 @@ void LocalMap::setRobotToWorld(const TransformMatrix3D& robot_to_world_, const b
 }
 
 void LocalMap::update(const LandmarkPointerVector& landmarks_untracked_) {
-  _landmarks_untracked = std::move(landmarks_untracked_);
+
+  //ds create a deep copy
+  _landmarks_untracked = landmarks_untracked_;
   LOG_DEBUG(std::cerr << "LocalMap::update|landmarks tracked: " << _landmarks_tracked.size() << std::endl)
   LOG_DEBUG(std::cerr << "LocalMap::update|landmarks untracked: " << _landmarks_untracked.size() << std::endl)
 
@@ -164,9 +168,11 @@ void LocalMap::update(const LandmarkPointerVector& landmarks_untracked_) {
   srrg_core::KDTree<real, 3>::VectorTDVector landmark_coordinates;
   landmark_coordinates.reserve(_landmarks_tracked.size()+_landmarks_untracked.size());
   for (const Landmark* landmark: _landmarks_tracked) {
+    assert(landmark->isCurrentlyTracked());
     landmark_coordinates.emplace_back(landmark->coordinates());
   }
   for (const Landmark* landmark: _landmarks_untracked) {
+    assert(!landmark->isCurrentlyTracked());
     landmark_coordinates.emplace_back(landmark->coordinates());
   }
   assert(landmark_coordinates.size() == _landmarks_tracked.size()+_landmarks_untracked.size());
@@ -198,9 +204,11 @@ Landmark* LocalMap::getClosestLandmark(const Vector3& coordinates_in_world_,
   if (distance_meters > 0) {
     if (static_cast<LandmarkPointerVector::size_type>(index) < _landmarks_tracked.size()) {
       index_landmark_ = index;
+      assert(_landmarks_tracked[index_landmark_]->isCurrentlyTracked());
       return _landmarks_tracked[index_landmark_];
     } else {
       index_landmark_ = index-_landmarks_tracked.size();
+      assert(!_landmarks_untracked[index_landmark_]->isCurrentlyTracked());
       return _landmarks_untracked[index_landmark_];
     }
   } else {

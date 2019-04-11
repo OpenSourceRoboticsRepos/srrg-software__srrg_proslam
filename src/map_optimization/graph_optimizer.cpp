@@ -356,7 +356,7 @@ void GraphOptimizer::optimizePoseGraph(WorldMap* world_map_) {
 
   //ds optimize graph
   _optimizer->initializeOptimization();
-  _optimizer->optimize(_parameters->maximum_number_of_iterations);
+  _optimizer->optimize(_parameters->maximum_number_of_iterations_world_map);
 
   //ds directly backpropagate solution to frames and landmarks of local maps
   Count number_of_negligible_updates = 0;
@@ -402,7 +402,7 @@ void GraphOptimizer::optimizeFactorGraph(WorldMap* world_map_) {
 
   //ds optimize graph
   _optimizer->initializeOptimization();
-  _optimizer->optimize(_parameters->maximum_number_of_iterations);
+  _optimizer->optimize(_parameters->maximum_number_of_iterations_world_map);
 
   //ds directly backpropagate solution to frames and landmarks
   for(std::pair<Frame*, g2o::VertexSE3*> frame_in_pose_graph: _frames_in_pose_graph) {
@@ -484,7 +484,6 @@ void GraphOptimizer::optimize(LocalMap* local_map_) {
                     framepoint->robotCoordinates(),
                     _parameters->base_information_landmark/framepoint->depthMeters());
       framepoint = framepoint->previous();
-      assert(framepoint->frame()->localMap());
     }
   }
 
@@ -494,7 +493,7 @@ void GraphOptimizer::optimize(LocalMap* local_map_) {
 
   //ds optimize graph
   _local_optimizer->initializeOptimization();
-  _local_optimizer->optimize(_parameters->maximum_number_of_iterations);
+  _local_optimizer->optimize(_parameters->maximum_number_of_iterations_local_map);
 
   //ds back propagate solution to frames and landmarks
   for (Frame* frame: local_map_->frames()) {

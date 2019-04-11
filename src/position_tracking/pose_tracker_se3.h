@@ -87,7 +87,6 @@ protected:
   Count _number_of_tracked_landmarks          = 0;
   Count _number_of_tracked_points             = 0;
   Count _number_of_tracked_landmarks_previous = 0;
-  Count _number_of_active_landmarks           = 0;
   real _tracking_ratio                        = 0;
   real _mean_tracking_ratio                   = 0;
   const Camera* _camera_left                  = nullptr;
