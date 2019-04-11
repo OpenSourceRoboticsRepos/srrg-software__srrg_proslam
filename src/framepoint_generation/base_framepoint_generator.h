@@ -49,7 +49,7 @@ public:
 
   //! @brief attempts to recover framepoints in the current image using the more precise pose estimate, retrieved after pose optimization
   //! @brief param[in, out] current_frame_ the affected frame carrying points to be recovered
-  virtual void recoverPoints(Frame* current_frame_, LandmarkPointerVector& lost_points_) const = 0;
+  virtual void recoverPoints(Frame* current_frame_, LandmarkPointerVector& lost_points_) = 0;
 
   //! @brief brutal midpoint triangulation to obtain a 3D point in the current camera frame
   const PointCoordinates getPointInCamera(const cv::Point2f& image_point_previous_,
@@ -73,6 +73,7 @@ public:
 
   const int32_t matchingDistanceTrackingThreshold() const {return _parameters->minimum_descriptor_distance_tracking;}
   const Count& numberOfDetectedKeypoints() const {return _number_of_detected_keypoints;}
+  const Count& numberOfTrackedLandmarks() const {return _number_of_tracked_landmarks;}
   const real meanDetectorThreshold() const {return _mean_detector_threshold;}
 
 //ds settings
@@ -88,6 +89,7 @@ protected:
   Count _target_number_of_keypoints              = 0;
   Count _target_number_of_keypoints_per_detector = 0;
   Count _number_of_detected_keypoints            = 0;
+  Count _number_of_tracked_landmarks             = 0;
 
   //ds quick access
   real _focal_length_pixels             = 0;

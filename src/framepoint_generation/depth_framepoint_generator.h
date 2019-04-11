@@ -39,7 +39,7 @@ public:
 
   //! @brief attempts to recover framepoints in the current image using the more precise pose estimate, retrieved after pose optimization
   //! @brief param[in, out] current_frame_ the affected frame carrying points to be recovered
-  virtual void recoverPoints(Frame* current_frame_, LandmarkPointerVector& lost_landmarks_) const override;
+  virtual void recoverPoints(Frame* current_frame_, LandmarkPointerVector& lost_landmarks_) override;
 
 //ds setters/getters
 public:

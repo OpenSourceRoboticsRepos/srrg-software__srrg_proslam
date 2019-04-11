@@ -40,7 +40,7 @@ public:
 
   //! @brief attempts to recover framepoints in the current image using the more precise pose estimate, retrieved after pose optimization
   //! @brief param[in, out] current_frame_ the affected frame carrying points to be recovered
-  virtual void recoverPoints(Frame* current_frame_, LandmarkPointerVector& lost_landmarks_) const override;
+  virtual void recoverPoints(Frame* current_frame_, LandmarkPointerVector& lost_landmarks_) override;
 
   //ds computes 3D position of a stereo keypoint pair in the keft camera frame
   const PointCoordinates getPointInLeftCamera(const cv::Point2f& image_coordinates_left_, const cv::Point2f& image_coordinates_right_) const;

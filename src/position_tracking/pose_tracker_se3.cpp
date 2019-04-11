@@ -182,8 +182,8 @@ const TransformMatrix3D& PoseTrackerSE3::compute() {
     if (_parameters->enable_landmark_recovery) {
       CHRONOMETER_START(point_recovery)
       _framepoint_generator->recoverPoints(current_frame, _lost_landmarks);
-      _number_of_tracked_points = current_frame->points().size();
-      _number_of_tracked_landmarks = _number_of_tracked_landmarks_previous-_lost_landmarks.size();
+      _number_of_tracked_points    = current_frame->points().size();
+      _number_of_tracked_landmarks = _framepoint_generator->numberOfTrackedLandmarks();
       CHRONOMETER_STOP(point_recovery)
     }
 
@@ -193,6 +193,9 @@ const TransformMatrix3D& PoseTrackerSE3::compute() {
 
   //ds trigger framepoint update and automatic landmark creation
   _updatePoints(_context, current_frame);
+
+  //ds compute final number of tracked landmarks
+  _number_of_tracked_landmarks = _context->currentlyTrackedLandmarks().size();
 
   //ds check if we switch to tracking state
   if (_number_of_tracked_landmarks > _parameters->minimum_number_of_landmarks_to_track) {
@@ -252,21 +255,26 @@ void PoseTrackerSE3::_track(Frame* previous_frame_,
                                _lost_landmarks,
                                track_by_appearance_);
 
-  //ds adjust bookkeeping
-  _number_of_tracked_landmarks = _number_of_tracked_landmarks_previous-_lost_landmarks.size();
+  //ds update bookkeeping
+  _number_of_tracked_landmarks = _framepoint_generator->numberOfTrackedLandmarks();
   _number_of_tracked_points    = current_frame_->points().size();
 
   //ds compute tracking ratio (0,1)
   _tracking_ratio = static_cast<real>(_number_of_tracked_points)/previous_frame_->points().size();
+  _mean_tracking_ratio = (_context->frames().size()*_mean_tracking_ratio+_tracking_ratio)/(1+_context->frames().size());
 
   //ds if we're below the target - raise tracking window for next image
-  if (_tracking_ratio < _parameters->good_tracking_ratio/2) {
+  if (_tracking_ratio < _parameters->good_tracking_ratio) {
 
     //ds if we still can increase the tracking window size
     if (_projection_tracking_distance_pixels < _framepoint_generator->parameters()->maximum_projection_tracking_distance_pixels) {
       _projection_tracking_distance_pixels = std::min(_projection_tracking_distance_pixels*1/_parameters->tunnel_vision_ratio,
                                                       static_cast<real>(_framepoint_generator->parameters()->maximum_projection_tracking_distance_pixels));
     }
+
+    //ds be less restrictive in appearance tracking
+    _current_descriptor_distance_tracking = std::min(_framepoint_generator->parameters()->maximum_descriptor_distance_tracking,
+                                            _current_descriptor_distance_tracking + 5);
 
   //ds narrow tracking window
   } else {
@@ -276,30 +284,12 @@ void PoseTrackerSE3::_track(Frame* previous_frame_,
       _projection_tracking_distance_pixels = std::max(_projection_tracking_distance_pixels*_parameters->tunnel_vision_ratio,
                                                       static_cast<real>(_framepoint_generator->parameters()->minimum_projection_tracking_distance_pixels));
     }
+
+    //ds be more restrictive in appearance tracking
+    _current_descriptor_distance_tracking = std::max(_framepoint_generator->parameters()->minimum_descriptor_distance_tracking,
+                                                     _current_descriptor_distance_tracking - 5);
+
   }
-
-  //ds if the tracking ratio is insufficient based on several heuristics
-  if (_tracking_ratio < _parameters->good_tracking_ratio                                  ||
-      _number_of_tracked_points < _pose_optimizer->parameters()->minimum_number_of_inliers) {
-
-    //ds be less restrictive in tracking
-    _current_descriptor_distance_tracking += 5;
-    if (_current_descriptor_distance_tracking > _framepoint_generator->parameters()->maximum_descriptor_distance_tracking) {
-      _current_descriptor_distance_tracking = _framepoint_generator->parameters()->maximum_descriptor_distance_tracking;
-    }
-
-  //ds if we have a sufficiently high tracking ratio
-  } else {
-
-    //ds be more restrictive in tracking
-    _current_descriptor_distance_tracking -= 5;
-    if (_current_descriptor_distance_tracking < _framepoint_generator->parameters()->minimum_descriptor_distance_tracking) {
-      _current_descriptor_distance_tracking = _framepoint_generator->parameters()->minimum_descriptor_distance_tracking;
-    }
-  }
-
-  //ds stats
-  _mean_tracking_ratio = (_context->frames().size()*_mean_tracking_ratio+_tracking_ratio)/(1+_context->frames().size());
 
   //ds VISUALIZATION ONLY
   current_frame_->setProjectionTrackingDistancePixels(_projection_tracking_distance_pixels);
@@ -315,7 +305,6 @@ void PoseTrackerSE3::_registerRecursive(Frame* previous_frame_,
 
   //ds if we got not enough tracks to evaluate for position tracking: robustness
   if (_number_of_tracked_landmarks == 0 || relative_number_of_tracked_landmarks_to_previous < 0.1) {
-    std::cerr << "TODO (FIXME) few landmarks: " << _number_of_tracked_landmarks <<  std::endl;
     ++_number_of_recursive_registrations;
 
     //ds if we have recursions left (currently only two)
@@ -495,9 +484,6 @@ void PoseTrackerSE3::_updatePoints(WorldMap* context_, Frame* frame_) {
 
   //ds update secondary points
   _updateTemporaryPoints(frame_);
-
-  //ds compute final number of tracked landmarks
-  _number_of_tracked_landmarks = context_->currentlyTrackedLandmarks().size();
   CHRONOMETER_STOP(landmark_optimization)
 }
 

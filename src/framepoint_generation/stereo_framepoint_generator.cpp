@@ -435,7 +435,7 @@ void StereoFramePointGenerator::track(Frame* frame_,
                       << "/" << framepoints_previous.size() << std::endl)
 }
 
-void StereoFramePointGenerator::recoverPoints(Frame* current_frame_, LandmarkPointerVector& lost_points_) const {
+void StereoFramePointGenerator::recoverPoints(Frame* current_frame_, LandmarkPointerVector& lost_points_) {
 
   //ds precompute transforms
   const TransformMatrix3D world_to_camera_left  = current_frame_->worldToCameraLeft();

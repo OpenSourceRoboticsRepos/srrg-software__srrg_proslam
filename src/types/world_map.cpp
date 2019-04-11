@@ -338,11 +338,15 @@ void WorldMap::mergeLandmarks(const Closure::ClosureConstraintVector& closures_)
           if (matching_count > iterator_query->second.second) {
 
             //ds remove previous entry
-            landmark_references_to_queries_filtered.erase(iterator_query->second.first);
+            if (landmark_references_to_queries_filtered.erase(iterator_query->second.first) != 1) {
+              LOG_WARNING(std::cerr << "WorldMap::mergeLandmarks|unable to erase query: " << identifier_query << std::endl);
+            }
 
             //ds update entries
             iterator_query->second = candidate_query;
-            landmark_references_to_queries_filtered.insert(std::make_pair(identifier_reference, candidate_query));
+            if (!landmark_references_to_queries_filtered.insert(std::make_pair(identifier_reference, candidate_query)).second) {
+              LOG_WARNING(std::cerr << "WorldMap::mergeLandmarks|unable to insert reference: " << identifier_reference << std::endl);
+            }
           }
         }
 
@@ -354,11 +358,15 @@ void WorldMap::mergeLandmarks(const Closure::ClosureConstraintVector& closures_)
           if (matching_count > iterator_reference->second.second) {
 
             //ds remove previous entry
-            landmark_queries_to_references_filtered.erase(iterator_reference->second.first);
+            if (landmark_queries_to_references_filtered.erase(iterator_reference->second.first) != 1) {
+              LOG_WARNING(std::cerr << "WorldMap::mergeLandmarks|unable to erase reference: " << identifier_reference << std::endl);
+            }
 
             //ds update entries
             iterator_reference->second = candidate_reference;
-            landmark_queries_to_references_filtered.insert(std::make_pair(identifier_query, candidate_reference));
+            if (!landmark_queries_to_references_filtered.insert(std::make_pair(identifier_query, candidate_reference)).second) {
+              LOG_WARNING(std::cerr << "WorldMap::mergeLandmarks|unable to insert query: " << identifier_query << std::endl);
+            }
           }
         }
       }

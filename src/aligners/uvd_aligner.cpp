@@ -28,6 +28,7 @@ namespace proslam {
     //ds fill buffers
     for (Index u = 0; u < _number_of_measurements; ++u) {
       const FramePoint* frame_point = _frame_current->points()[u];
+      const FramePoint* frame_point_previous = frame_point->previous();
       _information_matrix_vector[u].setIdentity();
 
       //ds measurement: set fixed part U, V, Depth
@@ -36,37 +37,37 @@ namespace proslam {
       _fixed[u](2) = frame_point->cameraCoordinatesLeft().z();
 
       //ds in case the point has been tracked frame-to-frame
-      if (frame_point->previous()->frame() == frame_previous_) {
+      if (frame_point_previous->frame() == frame_previous_) {
         _isFrameToFrameMeasurement[u] = true;
 
         //ds if we have a landmark
-        if (frame_point->landmark()) {
+        if (frame_point_previous->landmark()) {
 
           //ds prefer landmark estimate
-          _moving[u] = frame_point->previous()->cameraCoordinatesLeftLandmark();
+          _moving[u] = frame_point_previous->cameraCoordinatesLeftLandmark();
 
           //ds increase weight linear in the number of updates
-          _information_matrix_vector[u] *= (1+frame_point->landmark()->numberOfUpdates());
+          _information_matrix_vector[u] *= (1+frame_point_previous->landmark()->numberOfUpdates());
         } else {
 
           //ds set moving part (3D point coordinates)
-          _moving[u] = frame_point->previous()->cameraCoordinatesLeft();
+          _moving[u] = frame_point_previous->cameraCoordinatesLeft();
         }
       } else {
         _isFrameToFrameMeasurement[u] = false;
 
         //ds if we have a landmark
-        if (frame_point->landmark()) {
+        if (frame_point_previous->landmark()) {
 
           //ds prefer landmark estimate
-          _moving[u] = frame_point->landmark()->coordinates();
+          _moving[u] = frame_point_previous->landmark()->coordinates();
 
           //ds increase weight linear in the number of updates (reduced for frame-to-local-map tracks)
-          _information_matrix_vector[u] *= (1+frame_point->landmark()->numberOfUpdates());
+          _information_matrix_vector[u] *= (1+frame_point_previous->landmark()->numberOfUpdates());
         } else {
 
           //ds set moving part (3D point coordinates)
-          _moving[u] = frame_point->previous()->worldCoordinates();
+          _moving[u] = frame_point_previous->worldCoordinates();
 
           //ds reduce weight for frame-to-local-map tracks
           _information_matrix_vector[u] *= 0.5;
