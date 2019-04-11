@@ -473,14 +473,18 @@ void GraphOptimizer::optimize(LocalMap* local_map_) {
     _local_optimizer->addVertex(vertex_landmark);
 
     //ds add framepoint coordinates in each camera frame as measurement for the landmark
-    const FramePoint* framepoint = landmark->origin();
-    while (framepoint) {
+    const FramePoint* framepoint = landmark->lastUpdate();
+    assert(framepoint->frame()->localMap() == local_map_);
+
+    //ds only add measurements that lie in the current local map
+    while (framepoint && framepoint->frame()->localMap() == local_map_) {
       _setPointEdge(_local_optimizer,
                     frame_to_vertex[framepoint->frame()],
                     vertex_landmark,
                     framepoint->robotCoordinates(),
                     _parameters->base_information_landmark/framepoint->depthMeters());
-      framepoint = framepoint->next();
+      framepoint = framepoint->previous();
+      assert(framepoint->frame()->localMap());
     }
   }
 
