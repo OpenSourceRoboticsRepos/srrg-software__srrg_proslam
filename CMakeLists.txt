@@ -13,12 +13,10 @@ message("${PROJECT_NAME}|build type: '${CMAKE_BUILD_TYPE}'")
 #ds flags for release build
 if("${CMAKE_BUILD_TYPE}" STREQUAL "Release" OR "${CMAKE_BUILD_TYPE}" STREQUAL "RELEASE")
   set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=c++11 -Wall -Werror -pedantic -Ofast -DNDEBUG")
-  message("${PROJECT_NAME}|adding flags for '${CMAKE_BUILD_TYPE}': '-std=c++11 -Wall -Werror -pedantic -Ofast -DNDEBUG'")
   
 #ds flags for other build(s) (e.g. debug)
 else()
   set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=c++11 -Wall -Werror -pedantic -O0 -g -fstack-check")
-  message("${PROJECT_NAME}|adding flags for '${CMAKE_BUILD_TYPE}': '-std=c++11 -Wall -Werror -pedantic -O0 -g -fstack-check'")
 endif()
 
 #ds enable ARM flags if applicable
@@ -27,6 +25,7 @@ if("${CMAKE_HOST_SYSTEM_PROCESSOR}" STREQUAL "armv7l")
   set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -march=armv7-a -mfpu=neon-vfpv4 -mfloat-abi=hard -funsafe-math-optimizations")
   message("${PROJECT_NAME}|enabling ARM neon optimizations")
 endif()
+message("${PROJECT_NAME}|added cpp flags: '${CMAKE_CXX_FLAGS}' for build type: '${CMAKE_BUILD_TYPE}'")
 
 #ds specify target binary descriptor bit size (256 if not defined)
 add_definitions(-DSRRG_PROSLAM_DESCRIPTOR_SIZE_BITS=256)
@@ -91,7 +90,7 @@ if(NOT ${FOUND_OPENCV_CONTRIB} EQUAL -1)
   message("${PROJECT_NAME}|found xfeatures2d library, building contributed OpenCV components")
   add_definitions(-DSRRG_PROSLAM_HAS_OPENCV_CONTRIB)
 else()
-  message("${PROJECT_NAME}|xfeatures2d library not found, using ORB instead of BRIEF descriptors")
+  message("${PROJECT_NAME}|xfeatures2d library (OpenCV) not found, using ORB instead of BRIEF descriptors")
 endif()
 
 #ds load QGLViewer library
@@ -156,6 +155,9 @@ endif()
 #ds load suite sparse for pose graph optimization
 find_package(SuiteSparse REQUIRED)
 
+#ds exported headers
+include_directories(src)
+
 #ds specify additional locations of header files
 #ds treating them as system includes to surpress warnings (!)
 include_directories(SYSTEM
@@ -166,7 +168,6 @@ include_directories(SYSTEM
   ${QGLVIEWER_INCLUDE_DIR}
   ${catkin_INCLUDE_DIRS}
   ${SRRG_QT_INCLUDE_DIRS}
-  src
 )
 
 #ds help the catkin tool on 16.04 (cmake seems unable to find single libraries, although catkin claims the link_directories call is not required)

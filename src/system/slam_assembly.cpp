@@ -442,19 +442,21 @@ void SLAMAssembly::playbackMessageFile() {
 
         //ds runtime info - depending on set modes and available information
         if (_parameters->command_line_parameters->enable_relocalization && !_world_map->localMaps().empty()) {
-          LOG_INFO(std::printf("SLAMAssembly::playbackMessageFile|frames: %5u <FPS: %6.2f>|landmarks: %6lu|local maps: %4lu (%3.2f)|closures: %3u (%3.2f)\n",
+          LOG_INFO(std::printf("SLAMAssembly::playbackMessageFile|frames: %5u <FPS: %6.2f>|landmarks: %4lu (%3.2f)|local maps: %4lu (%3.2f)|closures: %3u (%3.2f)\n",
                       _number_of_processed_frames,
                       number_of_processed_frames_current/processing_time_seconds_current,
-                      _world_map->landmarks().size(),
+                      _world_map->currentlyTrackedLandmarks().size(),
+                      _world_map->currentlyTrackedLandmarks().size()/std::max(static_cast<real>(_world_map->landmarks().size()), 1.0 /*bypass nan*/),
                       _world_map->localMaps().size(),
                       _world_map->localMaps().size()/static_cast<real>(_number_of_processed_frames),
                       _world_map->numberOfClosures(),
-                      _world_map->numberOfClosures()/static_cast<real>(_world_map->localMaps().size())))
+                      _world_map->numberOfClosures()/std::max(static_cast<real>(_world_map->localMaps().size()), 1.0 /*bypass nan*/)))
         } else {
-          LOG_INFO(std::printf("SLAMAssembly::playbackMessageFile|frames: %5u <FPS: %6.2f>|landmarks: %6lu|map updates: %3u\n",
+          LOG_INFO(std::printf("SLAMAssembly::playbackMessageFile|frames: %5u <FPS: %6.2f>|landmarks: %4lu (%3.2f)|map updates: %3u\n",
                       _number_of_processed_frames,
                       number_of_processed_frames_current/processing_time_seconds_current,
-                      _world_map->landmarks().size(),
+                      _world_map->currentlyTrackedLandmarks().size(),
+                      _world_map->currentlyTrackedLandmarks().size()/std::max(static_cast<real>(_world_map->landmarks().size()), 1.0 /*bypass nan*/),
                       _graph_optimizer->numberOfOptimizations()))
         }
 
