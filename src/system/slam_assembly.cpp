@@ -527,11 +527,11 @@ void SLAMAssembly::process(const cv::Mat& intensity_image_left_,
           _world_map->setRobotToWorld(_world_map->currentFrame()->robotToWorld());
         }
 
+        //ds finalize local map and also prepare it for (optional) place recognition
+        current_local_map->finalize();
+
         //ds if relocalization is desired
         if (_parameters->command_line_parameters->enable_relocalization) {
-
-          //ds finalize local map and prepare it for place recognition
-          current_local_map->finalize();
 
           //ds localize in database (not yet optimizing the graph)
           _relocalizer->detectClosures(current_local_map);

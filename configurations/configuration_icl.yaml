@@ -110,11 +110,11 @@ tracking:
   #pose optimization: aligner unit configuration
   aligner->error_delta_for_convergence:  1e-5
   aligner->maximum_error_kernel:         9
-  aligner->damping:                      1000
+  aligner->damping:                      10
   aligner->maximum_number_of_iterations: 1000
   aligner->minimum_number_of_inliers:    100
   aligner->minimum_inlier_ratio:         0
-  aligner->enable_inverse_depth_as_information: true #we have perfect depth
+  aligner->enable_inverse_depth_as_information: true
 
 relocalization:
 
@@ -141,7 +141,6 @@ relocalization:
   aligner->minimum_number_of_inliers:    50
   aligner->minimum_inlier_ratio:         0.5
 
-#TODO make the optimization much softer for ICL
 graph_optimization:
 
   #g2o factor graph optimization algorithm: GAUSS_NEWTON, LEVENBERG 
@@ -160,7 +159,10 @@ graph_optimization:
   maximum_number_of_iterations_world_map: 10
  
   #maximum number of iterations for local optimization
-  maximum_number_of_iterations_local_map: 1
+  maximum_number_of_iterations_local_map: 3
+  
+  #minimum fraction of measurements w.r.t number of frames in the local map optimization [0, 1]
+  minimum_fraction_of_local_map_measurements: 0.75
 
   #base frame weight in graph
   base_information_frame: 1e5

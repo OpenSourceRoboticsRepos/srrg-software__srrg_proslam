@@ -61,8 +61,8 @@ base_framepoint_generation:
   maximum_projection_tracking_distance_pixels: 50
 
   #ds dynamic thresholds for descriptor tracking
-  minimum_descriptor_distance_tracking: 25
-  maximum_descriptor_distance_tracking: 50
+  minimum_descriptor_distance_tracking: 30
+  maximum_descriptor_distance_tracking: 75
   
   #depth sensor configuration
   maximum_reliable_depth_meters: 2.5
@@ -71,8 +71,8 @@ base_framepoint_generation:
   
   #feature density regularization
   enable_keypoint_binning: true
-  bin_size_pixels:         25
-  maximum_distance_for_landmark_merge_meters: 0.01
+  bin_size_pixels:         20
+  maximum_distance_for_landmark_merge_meters: 0.05
 
 depth_framepoint_generation:
   
@@ -83,7 +83,7 @@ depth_framepoint_generation:
   enable_bilateral_filtering: false
   
   #enable point triangulation (for pixels invalid depths)
-  enable_point_triangulation: true
+  enable_point_triangulation: false
 
 tracking:
 
@@ -109,7 +109,7 @@ tracking:
   
   #pose optimization: aligner unit configuration
   aligner->error_delta_for_convergence:  1e-5
-  aligner->maximum_error_kernel:         9
+  aligner->maximum_error_kernel:         25
   aligner->damping:                      0
   aligner->maximum_number_of_iterations: 1000
   aligner->minimum_number_of_inliers:    100
@@ -119,7 +119,7 @@ tracking:
 relocalization:
 
   #maximum permitted descriptor distance to still be considered as a match
-  maximum_descriptor_distance: 25
+  maximum_descriptor_distance: 30
 
   #minimum query interspace
   preliminary_minimum_interspace_queries: 5
@@ -128,17 +128,17 @@ relocalization:
   preliminary_minimum_matching_ratio: 0.05
 
   #minimum absolute number of matches
-  minimum_number_of_matched_landmarks: 100
+  minimum_number_of_matched_landmarks: 25
 
   #correspondence retrieval
   minimum_matches_per_correspondence: 0
   
   #icp: aligner unit configuration
   aligner->error_delta_for_convergence:  1e-5
-  aligner->maximum_error_kernel:         0.1
+  aligner->maximum_error_kernel:         0.25
   aligner->damping:                      0.0
   aligner->maximum_number_of_iterations: 100
-  aligner->minimum_number_of_inliers:    100
+  aligner->minimum_number_of_inliers:    10
   aligner->minimum_inlier_ratio:         0.5
 
 graph_optimization:
@@ -155,8 +155,14 @@ graph_optimization:
   #g2o identifier space between frames and landmark vertices
   identifier_space: 1e9
   
-  #maximum number of iterations graph optimization TODO proper termination criterion for GAUSS_NEWTON
-  maximum_number_of_iterations: 10
+  #maximum number of iterations for global optimization
+  maximum_number_of_iterations_world_map: 10
+ 
+  #maximum number of iterations for local optimization
+  maximum_number_of_iterations_local_map: 3
+  
+  #minimum fraction of measurements w.r.t number of frames in the local map optimization [0, 1]
+  minimum_fraction_of_local_map_measurements: 0.75
 
   #base frame weight in graph
   base_information_frame: 1e5

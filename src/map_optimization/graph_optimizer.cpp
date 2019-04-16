@@ -464,7 +464,7 @@ void GraphOptimizer::optimize(LocalMap* local_map_) {
   LandmarkPointerVector landmarks;
   landmarks.insert(landmarks.end(), local_map_->landmarksTracked().begin(), local_map_->landmarksTracked().end());
   landmarks.insert(landmarks.end(), local_map_->landmarksUntracked().begin(), local_map_->landmarksUntracked().end());
-  for (const Landmark* landmark: landmarks) {
+  for (Landmark* landmark: landmarks) {
 
     //ds allocate a new point vertex and add it to the graph
     g2o::VertexPointXYZ* vertex_landmark = new g2o::VertexPointXYZ();
@@ -472,12 +472,20 @@ void GraphOptimizer::optimize(LocalMap* local_map_) {
     vertex_landmark->setId(landmark->identifier()+_parameters->identifier_space);
     _local_optimizer->addVertex(vertex_landmark);
 
+    //ds if the landmarks has not enough measurements (i.e. half the number of frames)
+    if (landmark->numberOfUpdatesInLocalMap() < _parameters->minimum_fraction_of_local_map_measurements*local_map_->frames().size()) {
+
+      //ds don't add any edges (ignored)
+      continue;
+    }
+
     //ds add framepoint coordinates in each camera frame as measurement for the landmark
     const FramePoint* framepoint = landmark->lastUpdate();
     assert(framepoint->frame()->localMap() == local_map_);
 
     //ds only add measurements that lie in the current local map
     while (framepoint && framepoint->frame()->localMap() == local_map_) {
+      assert(framepoint->landmark() == landmark);
       _setPointEdge(_local_optimizer,
                     frame_to_vertex[framepoint->frame()],
                     vertex_landmark,
@@ -505,11 +513,11 @@ void GraphOptimizer::optimize(LocalMap* local_map_) {
     g2o::VertexPointXYZ* vertex_landmark = dynamic_cast<g2o::VertexPointXYZ*>(_local_optimizer->vertex(landmark->identifier()+_parameters->identifier_space));
     assert(vertex_landmark);
     landmark->setCoordinates(vertex_landmark->estimate().cast<real>());
+    landmark->setNumberOfUpdatesInLocalMap(0);
   }
 
-  LOG_INFO(std::cerr << "GraphOptimizer::optimize|bundle-adjusted local map: "
-                     << local_map_->identifier() << "/" << _local_maps_in_graph.size()
-                     << " (landmarks: " << landmarks.size() << ")" << std::endl)
+  LOG_INFO(std::cerr << "GraphOptimizer::optimize|bundle-adjusted local map: " << local_map_->identifier()
+                     << " (frames: " << local_map_->frames().size() << " landmarks: " << landmarks.size() << ")" << std::endl)
   ++_number_of_optimizations;
   CHRONOMETER_STOP(optimization)
 }

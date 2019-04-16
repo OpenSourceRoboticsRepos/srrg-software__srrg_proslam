@@ -68,6 +68,8 @@ public:
 
   //ds position related
   const Count numberOfUpdates() const {return _number_of_updates;}
+  const Count numberOfUpdatesInLocalMap() const {return _number_of_updates_in_local_map;}
+  void setNumberOfUpdatesInLocalMap(const Count number_) {_number_of_updates_in_local_map = number_;}
 
   //ds information about whether the landmark is visible in the current image
   inline const bool isCurrentlyTracked() const {return _is_currently_tracked;}
@@ -127,6 +129,7 @@ protected:
   MeasurementVector _measurements;
   Count _number_of_updates    = 0;
   Count _number_of_recoveries = 0;
+  Count _number_of_updates_in_local_map = 0;
 
   //ds grant access to landmark factory and helpers
   friend WorldMap;

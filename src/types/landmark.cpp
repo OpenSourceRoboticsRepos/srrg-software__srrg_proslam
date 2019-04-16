@@ -29,6 +29,7 @@ Landmark::Landmark(FramePoint* point_, const LandmarkParameters* parameters_): _
   }
   _world_coordinates /= _measurements.size();
   _number_of_updates = _measurements.size();
+  _number_of_updates_in_local_map = _number_of_updates;
   _last_update = point_;
 }
 
@@ -167,6 +168,7 @@ void Landmark::update(FramePoint* point_) {
 
   //ds store optimized landmark position resulting from this framepoint measurement
   _last_update->setCameraCoordinatesLeftLandmark(_last_update->frame()->worldToCameraLeft()*_world_coordinates);
+  ++_number_of_updates_in_local_map;
 }
 
 void Landmark::merge(Landmark* landmark_) {
